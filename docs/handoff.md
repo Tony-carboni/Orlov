@@ -4,6 +4,26 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 
 ---
 
+## 2026-12-04 (20:15 UTC) — laptop session → any session
+
+**Runbook / topic:** runbook 13 section C: Shipyard 0.43.0, Update LP in stock on Finance (owner's ask of 4 December: a button to update the LP in store by hand).
+
+**Done.** Built, tested and released; the release note in runbook 13 C has the detail. `LpDonation` got `counted` and a signed `units` (migration 0041); `services/books.py` got `count_lp`, `lp_in_books`, the "LP counted in the wallet" movement, the `counted` kind in the LP log and `lp_last_count`; view `finance_lp_count` (POST, `manage_shipyard` only) at `/shipyard/finance/lp/count/`; the form is `templates/shipyard/_lp_count_form.html`, included on Finance and on the corporation LP log. Three new tests, 182 in total. Server: commit `aafb736` pinned, backup `aa-db-2026-12-04-2004.sql.gz`, build, migrate, `up -d`, nginx. Checked live, read-only: both pages answer 200 for the owner with the button and the form, the books' figure in the form is 2,016,953 LP, a visitor is sent to the SSO login, a member without `manage_shipyard` gets 403, no count was posted.
+
+**Findings.**
+- A live sheet now reads the LP donations register up to the present moment instead of up to the journal's last line, so a count (and a donation entered for today) shows at once. Stock batches still wait for the journal; `lp_in_books` allows for that.
+- `makemigrations shipyard --check` still reports only the old pending index rename on `LpSnapshot`; left alone again.
+- Earlier the same day, read-only: Crank Mann (auth user `Crank_Mann`, Discord `crankman88`) is no longer in the Discord server; no kick or ban in the audit log, so he left by himself. He is still in OARMI and a Family Member in auth. Nothing was changed.
+
+**Owner by hand.** Open the corporation wallet in game, the LP tab, read the State Protectorate figure, then Finance → Update LP in stock and type it. `/radio on` if the radio was playing (the rollout restarted the bot).
+
+**Open.** As in the entries below.
+
+**Next.** Nothing pending on the server.
+
+
+---
+
 ## 2026-11-28 (15:45 UTC) — laptop session → any session
 
 **Runbook / topic:** Discord, category Member channels (owner's asks of 28 November): a `#wormhole` channel, and trade as a threads-only channel.
@@ -78,21 +98,5 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 **Owner by hand.** Nothing. Tell the two CEOs the CEO onboarding guide exists (docs/guides/corp-ceo-onboarding.md: the Corp Stats / Member Audit token) if PARXU is joining.
 
 **Open.** When ESI shows PARXU inside ORLOV: take the two characters off the Family Member state's character list so membership follows the alliance. Everything open from the 19 November entry (the mapper decision, the planned fleets rollout, the Fractured Skies cron lines, the earlier items).
-
-**Next.** Whichever session the owner opens: nothing pending on the server.
-
----
-
-## 2026-11-25 (09:30 UTC) — desktop session (PC) → any session
-
-**Runbook / topic:** Shipyard 0.41.0, the Projects page (runbook 13 C); earlier the same session: the blacklist (runbook 25), the leadership board (24), the leaderboards' ice total (20), the juicy feed's structure bar (18).
-
-**Done.** Shipyard 0.41.0: a Projects page at /shipyard/projects/board/ for the new permission projects_access (migration 0040), tab "Projects": the running projects fullest first with a progress bar and a Nearly full flag from 75 % (SHIPYARD_PROJECTS_NEARLY_PCT), the projects completed in the last 30 days with a Completed flag, and the ores the projects buy (highsec R4 moon ores, highsec asteroid ores with the II and III grades, ice; compressed) at Jita 4-4's best buy, ice fixed at 150,000 a block (SHIPYARD_PROJECTS_ICE_ISK). 0.41.1 the same morning: the ore prices are 90 % of that buy order (SHIPYARD_PROJECTS_BUY_PCT), the only value shown; ice is Compressed White Glaze only; the running projects sit in a section per ore family with every grade without a project shown as Missing; search and tick filters on both lists (projects_board.js); the percentage in white over the bar. 0.41.2: a price flag per running project, the reward per unit against Jita's best buy, Remake below 80 % or above 100 % (SHIPYARD_PROJECTS_PRICE_LOW_PCT, _HIGH_PCT; 85 and 95 for an hour), ice excluded; the Completed section dropped, a full project stays in its family flagged Full until EVE closes it. 0.41.3: band 80 to 100. 0.41.4: a "Read the projects now" button on the page (two-minute cooldown; ESI does not cache the project routes, the hourly beat at :25 is our choice); the running table trimmed to item, filled, still wanted, reward, vs Jita buy, flags; Kernite and Pyroxeres priced too (0.41.5). 0.41.6: an "Every scope" button on the character picker, because a Member Audit token counts as full access and the picker never asked for the wider set; the owner can now give Catherine Frey the corporation titles scope for the Projects Officer title check. The hourly price refresh now covers those 24 ore types. services/projectsboard.py, template projects_board.html, 162 tests. Released per runbook 13 C (see the release note there for the backup and the pin). The permission sits on the auth groups OARMI Officer and OARMI Director (owner's rule: whoever sees #oarmi-officers, with all their registered alts; the two roles that see the channel are driven by those groups), so the six officers, Hamu and tony; the officers see only this page and the character picker on the front door.
-
-**Findings.** A member with a limited permission who opens another Shipyard page is sent to their own tab (302), not refused (403); the test asserts the gate through access.allowed_url_names instead.
-
-**Owner by hand.** Open the Projects tab once; tell the officers it exists (front door, shipyards.orlovfamily.space, EVE login). Decide who else gets projects_access (auth admin → Groups → the group → permissions, or ask a session).
-
-**Open.** `makemigrations --check` on the server wants a migration for Shipyard that only renames an auto-named index on LpSnapshot (shipyard_lp_charact_6b1f2e_idx to _00de85_idx; Django's naming changed, nothing in our models): harmless, add it with the next release that has a migration anyway. Everything of the 21 November entry (the mapper, the planned fleets rollout, the Fractured Skies check, the older items).
 
 **Next.** Whichever session the owner opens: nothing pending on the server.
