@@ -129,6 +129,7 @@ def finance(request):
     from .services import finance_charts, hangar as hangar_service
     charts = {"donut": finance_charts.donut(data["asset_groups"])} if data else None
     return render(request, "shipyard/finance.html", _context(request, d=data, charts=charts, can_manage=request.user.has_perm("shipyard.manage_shipyard"),
+                                                               lp_books=books.lp_in_books(data) if data else None, lp_next="",
                                                                period=period, periods=[(k, v[0]) for k, v in books.PERIODS.items()],
                                                                hangar_token=hangar_service.token(), hangar_divisions=hangar_service.divisions(), hangar_schedule=hangar_service.schedule()))
 
@@ -182,18 +183,69 @@ def finance_lp_log(request):
         raise PermissionDenied
     d = books.compute()
     events = d["lp_events"]
-    bought = sum(e["lp"] for e in events if e["lp"] > 0 and e.get("kind") != "donated")
-    bought_isk = sum(e["isk"] for e in events if e["lp"] > 0 and e.get("kind") != "donated")
+    bought = sum(e["lp"] for e in events if e.get("kind") == "bought")
+    bought_isk = sum(e["isk"] for e in events if e.get("kind") == "bought")
     donated = sum(e["lp"] for e in events if e.get("kind") == "donated")
+    counted = sum(e["lp"] for e in events if e.get("kind") == "counted")  # wallet counts from Finance's Update LP in stock (0.43.0), signed
     used = -sum(e["lp"] for e in events if e.get("kind") == "converted")
     sold = -sum(e["lp"] for e in events if e.get("kind") == "sold")
     sold_isk = sum(e["isk"] for e in events if e.get("kind") == "sold")
     return render(request, "shipyard/finance_lp_log.html", _context(
-        request, events=list(reversed(events)), balance=bought + donated - used - sold, balance_value=d["buyback"]["lp_left_value"], bought=bought, bought_isk=bought_isk, donated=donated,
+        request, events=list(reversed(events)), balance=bought + donated + counted - used - sold, balance_value=d["buyback"]["lp_left_value"], bought=bought, bought_isk=bought_isk, donated=donated,
+        counted=counted, last_count=d["lp_last_count"],
         avg=(bought_isk / bought) if bought else 0, used=used, conversions=sum(1 for e in events if e.get("kind") == "converted"),
         sold=sold, sold_isk=sold_isk, sales=sum(1 for e in events if e.get("kind") == "sold"),
-        can_manage=request.user.has_perm("shipyard.manage_shipyard"),
+        can_manage=request.user.has_perm("shipyard.manage_shipyard"), d=d, lp_books=books.lp_in_books(d), lp_next="lp",
     ))
+
+
+def _lp_figure(text: str):
+    """'304,000', '304.000', '304 000' or '304k' as a whole number of LP; None when it is not one."""
+    import re
+    m = re.fullmatch(r"\s*(\d[\d\s.,'_]*?)\s*([kKmM])?\s*(?:LP)?\s*", text or "", re.I)
+    if not m:
+        return None
+    digits, suffix = m.group(1), (m.group(2) or "").lower()
+    if suffix:
+        try:
+            return int(round(float(digits.replace(" ", "").replace("'", "").replace("_", "").replace(",", ".")) * (1e3 if suffix == "k" else 1e6)))
+        except ValueError:
+            return None
+    plain = re.sub(r"[\s.,'_]", "", digits)
+    return int(plain) if plain.isdigit() and len(plain) <= 12 else None
+
+
+@login_required
+@require_POST
+def finance_lp_count(request):
+    """Finance's *Update LP in stock* (0.43.0, owner, 2026-12-04: "put a button in the finance page for me to manually update
+    the LP in store"). EVE's API cannot read a corporation's LP wallet, so the books count the LP themselves and drift when
+    LP are given or used without a registration. The manager types what the wallet shows; the difference is booked as a
+    wallet count (services/books.py: count_lp). Managers only: it changes the corporation's result."""
+    from .services import books
+    if not request.user.has_perm("shipyard.manage_shipyard"):
+        raise PermissionDenied
+    back = "shipyard:finance_lp_log" if request.POST.get("next") == "lp" else "shipyard:finance"
+    counted = _lp_figure(request.POST.get("lp", ""))
+    if counted is None:
+        messages.error(request, "That is not a number of LP. Type the figure from the corporation wallet's LP tab, for example 304000.")
+        return redirect(back)
+    main = getattr(getattr(request.user, "profile", None), "main_character", None)
+    try:
+        row, have = books.count_lp(counted, by=main.character_name if main else request.user.username, note=request.POST.get("note", "").strip())
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return redirect(back)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("LP count by %s failed: %s", request.user, exc)
+        messages.error(request, f"The LP in stock could not be updated: {exc}")
+        return redirect(back)
+    if row is None:
+        messages.info(request, f"The books already hold {have:,} LP: nothing changed.")
+    else:
+        messages.success(request, f"LP in stock is now {counted:,} LP: {row.units:+,} LP against the {have:,} the books held. It shows in the movements as "
+                                  f"\"{books.LP_COUNT_LABEL}\" and in the LP log. Typed the wrong figure? Update again with the right one.")
+    return redirect(back)
 
 
 @login_required

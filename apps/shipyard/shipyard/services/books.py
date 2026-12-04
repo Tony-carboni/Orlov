@@ -41,7 +41,8 @@ from . import hangar, projectbooks, projects, reprocessing
 logger = logging.getLogger(__name__)
 
 M = 1e6
-FEES = ("brokers_fee", "transaction_tax", "market_provider_tax")
+LP_COUNT_LABEL = "LP counted in the wallet"  # the movement a wallet count from the Finance page books (0.43.0)
+FEES =("brokers_fee", "transaction_tax", "market_provider_tax")
 # an LP purchase or sale: "50.000 LP", "15000 LP", "57k State protectorate LP", "1.2M LP", "LP 16000" or "LP Purchase 69750"
 # (the owner's reasons, 2026-10-19 to -23); on a withdrawal the corporation bought the LP, on a deposit it sold them (0.28.1)
 LP_REASON = re.compile(r"(\d[\d.,]*)\s*([kKmM])?(?:\s+[A-Za-z][^\d]*?)?\s*\bLP\b|\bLP\b(?:\s+[A-Za-z][^\d]*?)?\s*(\d[\d.,]*)\s*([kKmM])?", re.I)
@@ -584,9 +585,14 @@ def compute(now=None, since=None, since_label: str = "") -> dict:
             others[rt] += e.amount
 
     # --- donated LP (0.39.0): nothing in the journal, so from the register; the period's own count as a movement ------------
-    lp_donations = [[g.received_at, g.units, g.donor] for g in LpDonation.objects.filter(corporation_id=cid, received_at__gte=origin, received_at__lte=cut)]
-    lp_donated = sum(units for t, units, _ in lp_donations if t >= base)
-    lp_units += lp_donated
+    # 0.43.0: a row may also be a wallet count from the Finance page (counted set, units the signed difference). A live sheet
+    # reads the register up to this moment, not up to the journal's last line, so a count shows the moment it is entered.
+    lp_until = max(cut, now if now is not None else timezone.now())
+    lp_donations = [[g.received_at, g.units, g.donor, g.counted]
+                    for g in LpDonation.objects.filter(corporation_id=cid, received_at__gte=origin, received_at__lte=lp_until).order_by("received_at", "id")]
+    lp_donated = sum(units for t, units, _, counted in lp_donations if t >= base and counted is None)
+    lp_counted = sum(units for t, units, _, counted in lp_donations if t >= base and counted is not None)
+    lp_units += lp_donated + lp_counted
 
     # --- stock: every lot at cost, first in, first out ---------------------------------------------
     # 0.38.4 (owner, 2026-11-08): every LP is carried at the price the corporation buys at, donated LP the same
@@ -858,15 +864,21 @@ def compute(now=None, since=None, since_label: str = "") -> dict:
         moves.append(["Stock bought", bought_since - paid_in_books,
                       f"{bought_since / M:.1f} M of stock since the baseline, now held at buy value"
                       + (f"; {(bought_since - paid_in_books) / M:.1f} M of it not paid from a corporation wallet" if abs(bought_since - paid_in_books) >= 1 else "")])
-    bought_lp, paid_lp = lp_units - b.lp_units - lp_donated, lp_cost - b.lp_cost
+    bought_lp, paid_lp = lp_units - b.lp_units - lp_donated - lp_counted, lp_cost - b.lp_cost
     if bought_lp or paid_lp:
         diff = bought_lp * lp_avg - paid_lp  # what the LP are carried at against what was paid (0 when bought at the carrying price)
         moves.append(["LP bought", diff, f"{paid_lp / M:.1f} M paid for {bought_lp:,} LP, carried at {lp_avg:,.0f} ISK per LP"
                       + (f"; {abs(diff) / M:.1f} M {'below' if diff < 0 else 'above'} what was paid" if abs(diff) >= 1 else "")])
     if lp_donated:
-        donors = sorted({who or "a member" for t, _, who in lp_donations if t >= base})
+        donors = sorted({who or "a member" for t, _, who, counted in lp_donations if t >= base and counted is None})
         moves.append(["LP donated", lp_donated * lp_avg,
                       f"{lp_donated:,} LP given to the corporation, carried at {lp_avg:,.0f} ISK per LP; from {', '.join(donors)} (the LP donations register)"])
+    counts = [(t, units, who, counted) for t, units, who, counted in lp_donations if t >= base and counted is not None]
+    if counts:
+        last_t, _, last_who, last_counted = counts[-1]
+        moves.append([LP_COUNT_LABEL, lp_counted * lp_avg,
+                      f"{lp_counted:+,} LP against the books, carried at {lp_avg:,.0f} ISK per LP: the corporation wallet was counted {len(counts)} time{'s' if len(counts) != 1 else ''}"
+                      f" (last {_when(last_t)}{' by ' + last_who if last_who else ''}: {last_counted:,} LP). More than the books: LP given and never registered; fewer: a conversion or a sale the books never saw"])
     for t, units, isk, who in lp_sales:
         if t >= base:
             cost = units * lp_avg
@@ -895,8 +907,12 @@ def compute(now=None, since=None, since_label: str = "") -> dict:
         lp_events.append({"t": t, "lp": units, "isk": isk, "kind": "bought", "what": f"Bought from {to}: {units:,} LP for {isk / M:.1f} M ({isk / units:,.0f} ISK per LP)" if units else f"Bought from {to}"})
     for t, units, isk, who in lp_sales:
         lp_events.append({"t": t, "lp": -units, "isk": isk, "kind": "sold", "what": f"Sold to {who}: {units:,} LP for {isk / M:.1f} M ({isk / units:,.0f} ISK per LP)"})
-    for t, units, who in lp_donations:
-        lp_events.append({"t": t, "lp": units, "isk": 0.0, "kind": "donated", "what": f"Donated by {who or 'a member'}: {units:,} LP (the LP donations register)"})
+    for t, units, who, counted in lp_donations:
+        if counted is None:
+            lp_events.append({"t": t, "lp": units, "isk": 0.0, "kind": "donated", "what": f"Donated by {who or 'a member'}: {units:,} LP (the LP donations register)"})
+        else:
+            lp_events.append({"t": t, "lp": units, "isk": 0.0, "kind": "counted",
+                              "what": f"Wallet counted{' by ' + who if who else ''}: {counted:,} LP in the corporation wallet, {units:+,} against the books (Finance, Update LP in stock)"})
     for c in all_conv:
         if c["lp"]:
             lp_events.append({"t": c["t"], "lp": -c["lp"], "isk": 0.0, "kind": "converted",
@@ -963,6 +979,7 @@ def compute(now=None, since=None, since_label: str = "") -> dict:
         "director": director, "older": (older_cost, older_value), "structure_income": structure_income,
         "live_books": live_books, "books_now": books_now, "live_ahead": (live_books - books_now) if live_books is not None else None,
         "orders": orders, "buyback": buyback, "project_bb": project_bb, "lp_events": lp_events,
+        "lp_last_count": next(({"t": t, "counted": counted, "units": units, "who": who} for t, units, who, counted in reversed(lp_donations) if counted is not None), None),
         "fuel_price": fuel_price, "fuel_name": fuel_name, "fuel_rows": fuel_rows, "fuel_paying_bph": paying,
         "structure_income_period": sum(g["total"] for g in move_groups if g["key"] == "structure"),
         "structure_income_total": structure_total,
@@ -1430,6 +1447,33 @@ MOVE_GROUPS = [
 ]
 
 
+def lp_in_books(d: dict) -> int:
+    """The LP the books hold at this moment: the sheet's figure, less the LP of conversions registered with a date after
+    the sheet's last journal line (the sheet only counts those once the journal has caught up with them)."""
+    pending = sum(s.lp_used for s in BookStock.objects.filter(bought_at__gt=d["cut"], lp_used__gt=0))
+    return int(d["lp_units"]) - int(pending)
+
+
+def count_lp(counted: int, by: str = "", note: str = ""):
+    """Finance's *Update LP in stock* (0.43.0, owner, 2026-12-04): the corporation wallet holds `counted` LP, as read in
+    game (EVE's API has no corporation LP route, so nothing can read it for us). The difference against the books is
+    written to the LP donations register as a wallet count, dated now; from then on the sheet holds `counted` LP.
+    Returns (the row or None when the books already agree, the LP the books held before)."""
+    counted = int(counted)
+    if counted < 0:
+        raise ValueError("A wallet cannot hold fewer than 0 LP.")
+    d = compute()
+    if d is None:
+        raise ValueError("There is no books baseline yet.")
+    have = lp_in_books(d)
+    if counted == have:
+        return None, have
+    row = LpDonation.objects.create(corporation_id=projects.corp_id(), received_at=timezone.now(), units=counted - have, counted=counted,
+                                    donor=(by or "")[:100], note=(note or "")[:200])
+    logger.info("LP wallet count by %s: %s LP, the books held %s", by or "?", counted, have)
+    return row, have
+
+
 def _group_moves(moves, outputs) -> list:
     """Section 2 by category (owner, 2026-10-20): each movement lands in one group; the groups add up to the result."""
     def key(label):
@@ -1437,7 +1481,7 @@ def _group_moves(moves, outputs) -> list:
             return "project_sales"
         if label.startswith("Project rewards paid") or label.startswith("Goods those rewards bought") or label.startswith("Hangar count"):
             return "project_rewards"
-        if label.startswith("LP store:") or label.startswith("Paid in the LP store") or label in ("LP bought", "LP donated") or label.startswith("LP sold directly"):
+        if label.startswith("LP store:") or label.startswith("Paid in the LP store") or label in ("LP bought", "LP donated", LP_COUNT_LABEL) or label.startswith("LP sold directly"):
             return "lp"
         if label.endswith("sold, profit over its cost"):
             return "lp" if label[: -len(" sold, profit over its cost")] in outputs else "stock"

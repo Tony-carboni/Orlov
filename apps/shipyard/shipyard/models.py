@@ -1015,12 +1015,18 @@ class LpDonation(models.Model):
     do not have a purchase cost"). EVE's API has no corporation LP route and a donation writes nothing in the wallet
     journal, so the books learn of it here: from its date the LP count in stock at the buying price
     (SHIPYARD_LP_STOCK_ISK_PER_LP, 800), as one "LP donated" movement of the period that holds the date. Enter it in the
-    period that is open; a date before the period's start is not in the opening and makes the sheet show a gap."""
+    period that is open; a date before the period's start is not in the opening and makes the sheet show a gap.
+
+    0.43.0 (owner, 2026-12-04: "a button in the finance page for me to manually update the LP in store"): the Finance
+    page's *Update LP in stock* writes a row here too. `counted` then holds the figure the corporation wallet showed and
+    `units` the difference against the books at that moment, which may be negative (LP that left without a registered
+    conversion or sale). The books show such rows as "LP counted in the wallet", apart from the donations."""
 
     corporation_id = models.PositiveIntegerField(db_index=True)
     received_at = models.DateTimeField(help_text="When the LP arrived, EVE time (or when you counted them in the wallet); inside the period that is open")
-    units = models.PositiveIntegerField(help_text="Loyalty points received")
-    donor = models.CharField(max_length=100, blank=True, help_text="Who gave them, for the log")
+    units = models.IntegerField(help_text="Loyalty points received. On a wallet count: the difference against the books, negative when the wallet held fewer")
+    counted = models.BigIntegerField(null=True, blank=True, help_text="Leave empty for a donation. Set by Finance's Update LP in stock: the LP the corporation wallet showed at that moment")
+    donor = models.CharField(max_length=100, blank=True, help_text="Who gave them (on a wallet count: who counted), for the log")
     note = models.CharField(max_length=200, blank=True)
     added_at = models.DateTimeField(auto_now_add=True)
 
@@ -1030,6 +1036,8 @@ class LpDonation(models.Model):
         verbose_name_plural = "LP donations"
 
     def __str__(self):
+        if self.counted is not None:
+            return f"Wallet count {self.counted:,} LP ({self.units:+,} against the books), {self.received_at:%Y-%m-%d %H:%M}"
         return f"{self.units:,} LP from {self.donor or 'a member'}, {self.received_at:%Y-%m-%d %H:%M}"
 
 

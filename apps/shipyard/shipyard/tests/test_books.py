@@ -926,6 +926,131 @@ class BooksTests(TestCase):
         self.assertIn("68,000 LP donated on top", html)
         self.assertIn("Donated by Catherine Frey: 68,000 LP", html)
 
+    def _clock(self, hours):
+        """The wallet counts are dated 'now': pin the clock after the fixture's last journal line (hour 12)."""
+        patch = mock.patch.object(books.timezone, "now", return_value=at(hours))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_wallet_count_sets_the_lp_in_stock(self):
+        """0.43.0 (owner, 2026-12-04: "a button in the finance page for me to manually update the LP in store"): the figure the
+        corporation wallet shows is typed in; the difference against the books is booked at once as one "LP counted in the
+        wallet" movement at 800 each, more or fewer, and the LP log lists the count. The journal's last line is hours old."""
+        self._clock(30)
+        before = books.compute()
+        self.assertEqual((before["lp_units"], books.lp_in_books(before), before["lp_last_count"]), (26_000, 26_000, None))
+        row, have = books.count_lp(94_000, by="Tony Carboni", note="gifts of November")
+        self.assertEqual((have, row.units, row.counted, row.donor, row.received_at), (26_000, 68_000, 94_000, "Tony Carboni", at(30)))
+        d = books.compute()
+        self.assertEqual(d["cut"], at(12))  # the count is 18 hours past the last journal line and counts all the same
+        self.assertEqual((d["lp_units"], round(d["lp_cost"])), (94_000, 94_000 * 800))
+        labels = {m[0]: m[1] for m in d["moves"]}
+        self.assertAlmostEqual(labels[books.LP_COUNT_LABEL], 68_000 * 800)
+        self.assertAlmostEqual(labels["LP bought"], 0.0)
+        self.assertNotIn("LP donated", labels)
+        move = next(m for m in d["moves"] if m[0] == books.LP_COUNT_LABEL)
+        self.assertIn("+68,000 LP against the books, carried at 800 ISK per LP", move[2])
+        self.assertIn("counted 1 time (last 19 October 13:40 by Tony Carboni: 94,000 LP)", move[2])
+        self.assertIn(move, next(g for g in d["move_groups"] if g["key"] == "lp")["rows"])
+        self.assertAlmostEqual(d["result"], before["result"] + 68_000 * 800, places=0)
+        self.assertAlmostEqual(d["gap"], 0.0, places=0)
+        last = d["lp_events"][-1]
+        self.assertEqual((last["kind"], last["lp"], last["balance"]), ("counted", 68_000, 94_000))
+        self.assertIn("Wallet counted by Tony Carboni: 94,000 LP in the corporation wallet, +68,000 against the books", last["what"])
+        self.assertEqual((d["lp_last_count"]["counted"], d["lp_last_count"]["who"]), (94_000, "Tony Carboni"))
+        self.assertEqual(books.count_lp(94_000), (None, 94_000))  # the books agree: no row
+        self.assertEqual(LpDonation.objects.count(), 1)
+        # fewer than the books: LP left without a registration; the difference is negative and the two counts add up
+        self._clock(31)
+        row, have = books.count_lp(90_000, by="Tony Carboni")
+        self.assertEqual((have, row.units, row.counted), (94_000, -4_000, 90_000))
+        d = books.compute()
+        self.assertEqual((d["lp_units"], d["buyback"]["lp_left"]), (90_000, 90_000))
+        move = next(m for m in d["moves"] if m[0] == books.LP_COUNT_LABEL)
+        self.assertAlmostEqual(move[1], 64_000 * 800)
+        self.assertIn("counted 2 times (last 19 October 14:40 by Tony Carboni: 90,000 LP)", move[2])
+        self.assertAlmostEqual(d["gap"], 0.0, places=0)
+        self.assertEqual([e["balance"] for e in d["lp_events"]], [50_000, 26_000, 94_000, 90_000])
+        with self.assertRaises(ValueError):
+            books.count_lp(-1)
+        # a donation next to the counts keeps its own line
+        LpDonation.objects.create(corporation_id=CORP, received_at=at(31.5), units=1_000, donor="Catherine Frey")
+        self._clock(32)
+        d = books.compute()
+        labels = {m[0]: m[1] for m in d["moves"]}
+        self.assertEqual(d["lp_units"], 91_000)
+        self.assertAlmostEqual(labels["LP donated"], 1_000 * 800)
+        self.assertAlmostEqual(labels[books.LP_COUNT_LABEL], 64_000 * 800)
+        self.assertAlmostEqual(labels["LP bought"], 0.0)
+        # the position at a moment before the counts does not hold them; a period opened after them carries them in its opening
+        self.assertEqual(books.compute(now=at(13))["lp_units"], 26_000)
+        later = books.compute(since=at(31.8), since_label="after the counts")
+        self.assertEqual((later["lp_units"], later["period"].lp_units), (91_000, 91_000))
+        self.assertNotIn(books.LP_COUNT_LABEL, [m[0] for m in later["moves"]])
+        self.assertAlmostEqual(later["gap"], 0.0, places=0)
+
+    def test_wallet_count_allows_for_a_conversion_the_journal_has_not_reached(self):
+        """A conversion registered with a date after the journal's last line is not in the sheet's LP yet; the count takes
+        it off before it works out the difference, or the LP would leave the books twice."""
+        self._clock(30)
+        BookStock.objects.create(name="Navy Cap Booster 800", type_id=32014, units=10, bought_at=at(20), lp_used=1_000, input_type_id=11289, input_units=10,
+                                 isk_paid=1e6, isk_paid_by="outside")
+        d = books.compute()
+        self.assertEqual((d["lp_units"], books.lp_in_books(d)), (26_000, 25_000))
+        self.assertEqual(books.count_lp(25_000), (None, 25_000))
+        row, have = books.count_lp(30_000)
+        self.assertEqual((have, row.units), (25_000, 5_000))
+
+    def test_update_lp_in_stock_from_the_finance_page(self):
+        """The button and its form are the manager's; the figure may carry separators or a k; a reader of the books sees
+        neither and cannot post; every count is in the corporation LP log."""
+        from allianceauth.tests.auth_utils import AuthUtils
+        from ..views import _lp_figure
+        self.assertEqual([_lp_figure(t) for t in ("94000", "94,000", "94.000", "94 000", " 94k ", "1.5M", "94,5k", "94000 LP")],
+                         [94_000, 94_000, 94_000, 94_000, 94_000, 1_500_000, 94_500, 94_000])
+        self.assertEqual([_lp_figure(t) for t in ("", "abc", "-5", "94000x", "9" * 13)], [None] * 5)
+        self._clock(30)
+        users = {}
+        for n, (name, codenames) in enumerate((("tony4", ("basic_access", "manage_shipyard")), ("reader4", ("books_access",)))):
+            u = get_user_model().objects.create_user(name, password="x")
+            AuthUtils.add_main_character_2(u, f"{name} main", 9010 + n, corp_id=CORP, corp_name="OARMI", alliance_id=None, alliance_name="")
+            for codename in codenames:
+                u.user_permissions.add(Permission.objects.get(codename=codename, content_type__app_label="shipyard"))
+            users[name] = Client()
+            users[name].force_login(u)
+        manager, reader = users["tony4"], users["reader4"]
+        url = reverse("shipyard:finance_lp_count")
+        html = manager.get(reverse("shipyard:finance")).content.decode()
+        self.assertIn("Update LP in stock", html)
+        self.assertIn('data-books="26000"', html)
+        self.assertEqual(manager.get(url).status_code, 405)
+        r = manager.post(url, {"lp": "94.000", "note": "gifts of November"})
+        self.assertRedirects(r, reverse("shipyard:finance"), fetch_redirect_response=False)
+        row = LpDonation.objects.get()
+        self.assertEqual((row.counted, row.units, row.donor, row.note, row.corporation_id), (94_000, 68_000, "tony4 main", "gifts of November", CORP))
+        html = manager.get(reverse("shipyard:finance")).content.decode()
+        self.assertIn('data-books="94000"', html)
+        self.assertIn("wallet counted 19 Oct, 13:40", html)
+        self.assertIn("LP in stock is now 94,000 LP: +68,000 LP against the 26,000 the books held", html)
+        manager.post(url, {"lp": "nonsense"})
+        manager.post(url, {"lp": "94000"})  # the books agree
+        self.assertEqual(LpDonation.objects.count(), 1)
+        r = manager.post(url, {"lp": "95k", "next": "lp"})
+        self.assertRedirects(r, reverse("shipyard:finance_lp_log"), fetch_redirect_response=False)
+        self.assertEqual(sorted(LpDonation.objects.values_list("counted", "units")), [(94_000, 68_000), (95_000, 1_000)])
+        html = manager.get(reverse("shipyard:finance_lp_log")).content.decode()
+        self.assertIn("95,000 LP", html)
+        self.assertIn("+69,000 LP by wallet counts", html)
+        self.assertIn("Wallet counted by tony4 main: 95,000 LP in the corporation wallet, +1,000 against the books", html)
+        self.assertIn("Update LP in stock", html)
+        # the reader of the books: the page without the button, and no way to post
+        page = reader.get(reverse("shipyard:finance"))
+        self.assertEqual(page.status_code, 200)
+        self.assertNotIn("data-lp-count-open", page.content.decode())
+        self.assertNotIn('id="lp-count"', page.content.decode())
+        self.assertIn(reader.post(url, {"lp": "1"}).status_code, (302, 403))
+        self.assertEqual(LpDonation.objects.count(), 2)
+
     def test_corrected_withdrawal_is_dropped(self):
         # a mistyped LP purchase paid back a minute later with "correction" in the reason: neither line counts
         j = lambda hours, ref, amount, reason="", entry_id=None: CorpJournalEntry.objects.create(  # noqa: E731

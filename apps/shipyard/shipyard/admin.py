@@ -126,7 +126,7 @@ class CorpMemberEventAdmin(admin.ModelAdmin):
 
 @admin.register(LpDonation)
 class LpDonationAdmin(admin.ModelAdmin):
-    list_display = ("received_at", "units", "donor", "corporation_id", "note", "added_at")
+    list_display = ("received_at", "units", "counted", "donor", "corporation_id", "note", "added_at")
     search_fields = ("donor", "note")
 
     def get_changeform_initial_data(self, request):
