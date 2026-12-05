@@ -4,6 +4,26 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 
 ---
 
+## 2026-12-05 (10:50 UTC) — laptop session → any session
+
+**Runbook / topic:** the bot (`deploy/orlovbot`) and auth groups: `/whops`, so the WH Operations leaders hand out that one role (owner's ask of 5 December, after the section itself; see the entry below).
+
+**Done.** New cog `deploy/orlovbot/cogs/whops.py` (`/whops add`, `/whops remove`, `/whops list`), registered in `orlovbot/auth_hooks.py`, copied to `~/aa-docker/orlovbot/`, bot restarted; Discord lists the command. Bern_Akiga and Logan_Grishnar are the group leaders of the auth group `WH Operations`; the command allows group leaders, the `Alliance Director` role and superusers. Detail and the tests are in the change log of `docs/design/membership.md` (2026-12-05).
+
+**Findings.**
+- Auth's models point at its own proxy classes of User and Group: pass ids (`group_leaders.add(user.pk)`, `request_actor_id=`), not instances from `get_user_model()`, or Django raises "'User' instance expected".
+- Auth's queued Discord sync can be minutes behind: every few hours `run_model_update` queues an `update_corp` per corporation (1,161 corporations in auth, about 940 waiting when looked at) and a member's `update_groups_for_user` waits behind what the workers already hold. The queue drained by itself within minutes. A command that should feel instant calls `DiscordUser.update_groups()` itself, as `/whops` does.
+- Two role changes within seconds trip auth's own Discord rate limiter (`DiscordRateLimitExhausted`); wait and retry once.
+
+**Owner by hand.** Tell Bern and Logan about `/whops add`, `/whops remove` and `/whops list`. `/radio on` if the radio was playing (the bot was restarted). Still open from the entry below: whether officers and CEOs get into `voice 3`, and allied CEOs into the member voice channels.
+
+**Open.** As in the entries below.
+
+**Next.** Nothing pending on the server.
+
+
+---
+
 ## 2026-12-05 (10:45 UTC) — laptop session → any session
 
 **Runbook / topic:** Discord and auth groups (`docs/design/membership.md`): the WH Operations section, and voice-move rights for officers, CEOs and directors (owner's asks of 5 December).
@@ -80,26 +100,5 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 **Owner by hand.** Open https://shipyards.orlovfamily.space/shipyard/mail/ and look. `/radio on` if the radio was playing (the rollout restarted the bot).
 
 **Open.** Everything open from the 27 November entry (the five projects without a delivery office, the structures token, proof that the radio survives a member leaving) and from the earlier entries.
-
-**Next.** Whichever session the owner opens: nothing pending on the server.
-
-
----
-
-## 2026-11-27 (20:40 UTC) — laptop session → any session
-
-**Runbook / topic:** runbook 21 (radio in comms): the radio went silent; and a read-only check of the corporation projects' delivery office (26 November).
-
-**Done.**
-- **Radio fixed.** Owner: "the radio bot does not seem to be playing music". The bot's voice log showed the cause to the second: at 20:27:06 a member left `Voice - music & relax` (voice op 13), after which no heartbeat was answered any more and the heartbeats stopped at 20:28:00; `/radio on` at 20:31 then "played" into the dead connection. py-cord 2.8.1 (the latest release, so nothing to upgrade to) raises an AttributeError in `VoiceClient._remove_ssrc` whenever a member leaves while the bot is only playing (`self._reader` is the MISSING sentinel), and that kills the voice websocket's poll task without a log line. Reproduced in a fresh process in the bot container. `deploy/orlovbot/cogs/radio.py`: the method is replaced at import by a guarded one (only while the unguarded line is there), `/radio on` drops a dead connection before reusing it, and the once-a-minute check reconnects and restarts the station when the poll task has ended. Installed on the server (old file: `~/backups/radio.py.pre-leave-crash-fix`), only the bot restarted, all 12 modules loaded, boards found, log line "py-cord's member-leave crash patched". Runbook 21 troubleshooting has the row.
-- **Projects check (26 November, nothing changed).** Of the 28 active corporation projects, 23 deliver to the office in Piekura - Freeport Giant Mini-Mart (office 1055911110036); five carry no office in EVE's record (brim bitumen, brim zeolites, compressed scordite III, scordite, veldspar II; read as "any corporation office", not confirmed in game). The corp has three offices: Piekura Mini-Mart, Isikano - Orlov Family Facilities, Sobaseki - T2 Refinery. Office → station comes from the corp assets (`OfficeFolder` rows: item_id = office, location_id = structure).
-
-**Findings.**
-- The bot logs "Structure board: could not read structure profiles from EVE: no valid structures token" at every check (287 times in two days). The board still posts; the profile line is what is missing. Not touched; needs the structure owner's token renewed (Structures → Add Owner) if the profile names matter.
-- Not yet proven with a real listener: that the music survives a member leaving. The next time somebody leaves the music channel while the radio plays, the bot's log should keep showing heartbeat answers.
-
-**Owner by hand.** `/radio on` in the music channel (the restart ended the dead session). Fix the five projects' delivery office in the client if they should be Piekura only.
-
-**Open.** Everything open from the earlier entries (the mapper decision, the planned fleets rollout, the Fractured Skies cron lines, PARXU's one-off).
 
 **Next.** Whichever session the owner opens: nothing pending on the server.

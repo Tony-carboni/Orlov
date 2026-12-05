@@ -17,4 +17,5 @@ def register_cogs():
         "orlovbot.cogs.moonreminder",
         "orlovbot.cogs.leadership",
         "orlovbot.cogs.blacklist",
+        "orlovbot.cogs.whops",
     ]
