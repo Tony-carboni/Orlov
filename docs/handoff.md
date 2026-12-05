@@ -4,6 +4,26 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 
 ---
 
+## 2026-12-05 (10:45 UTC) — laptop session → any session
+
+**Runbook / topic:** Discord and auth groups (`docs/design/membership.md`): the WH Operations section, and voice-move rights for officers, CEOs and directors (owner's asks of 5 December).
+
+**Done.** (1) WH Operations: Discord role, auth group (hidden, internal, Family Member only, manual), private category with `#wh-operations` and `voice - WH Operations`, visible to the role and to Corp and Alliance Directors; Bern_Akiga and Logan_Grishnar added and synced. Script: `deploy/discord-admin/wh_operations_section.py`; ids and overwrites are in the change log of `docs/design/membership.md` (2026-12-05). (2) Voice moves: read-only check with `deploy/discord-admin/voice_move_rights.py`; the four roles already hold Move Members server-wide and it works in every voice channel a holder can join. Nothing was changed.
+
+**Findings.**
+- The first run of the WH script stopped after creating the role (auth's `guild_roles` returns Role objects, not dicts); fixed in the script, the second run made the rest. One role named WH Operations exists.
+- To add someone to WH Operations: auth admin → Groups → WH Operations, or a session does it. Never by hand in Discord: the sync removes a role auth does not know about.
+- Voice-move gaps that are really access questions, left for the owner: an allied CEO with the Family Friend state cannot join `voice - Mining` and `voice - PVP` and does not see `voice-4`; officers and CEOs do not see `voice 3` (Alliance Leadership) or the WH Operations voice channel.
+
+**Owner by hand.** Decide whether officers and CEOs should get into `voice 3`, and allied CEOs into the member voice channels; a session then runs the script with `DRY_RUN = False`.
+
+**Open.** As in the entries below.
+
+**Next.** Nothing pending on the server.
+
+
+---
+
 ## 2026-12-04 (20:15 UTC) — laptop session → any session
 
 **Runbook / topic:** runbook 13 section C: Shipyard 0.43.0, Update LP in stock on Finance (owner's ask of 4 December: a button to update the LP in store by hand).
@@ -81,22 +101,5 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 **Owner by hand.** `/radio on` in the music channel (the restart ended the dead session). Fix the five projects' delivery office in the client if they should be Piekura only.
 
 **Open.** Everything open from the earlier entries (the mapper decision, the planned fleets rollout, the Fractured Skies cron lines, PARXU's one-off).
-
-**Next.** Whichever session the owner opens: nothing pending on the server.
-
-
----
-
-## 2026-11-21 (18:50 UTC) — desktop session (PC) → any session
-
-**Runbook / topic:** membership design changelog: Parallax Ultima [PARXU], Family Member and CEO for Auroraee and Raistlin Kano (owner's ask of 21 November).
-
-**Done.** Both authed today as Family Friend with the auto-group corp_PARXU (Parallax Ultima, corp 98846666, founded 14 October, 15 members, in-game CEO Raistlin Kano). ESI lists three corporations inside ORLOV (OARMI, MONO1, Wartorn Industries) and PARXU is not among them, so the alliance rule cannot give them Family Member; as with Go Browns on 6 October a one-off was made, per character this time: Auroraee and Raistlin Kano were added to the Family Member state's character list (not the corp), and both users were added to the CEO group. Discord followed at once: roles CEO, Family Member and corp_PARXU, nicknames [PARXU] Auroraee and [PARXU] Raistlin Kano; the CEO group holds tony, ThatOneClone, Auroraee and Raistlin_Kano. Backup aa-db-2026-11-21-1846 first. Recorded in docs/design/membership.md (corp table and changelog).
-
-**Findings.** Wartorn Industries (corp 98701264) is in ORLOV per ESI but has no row in the membership design's entity table; worth a look when a session next touches the table.
-
-**Owner by hand.** Nothing. Tell the two CEOs the CEO onboarding guide exists (docs/guides/corp-ceo-onboarding.md: the Corp Stats / Member Audit token) if PARXU is joining.
-
-**Open.** When ESI shows PARXU inside ORLOV: take the two characters off the Family Member state's character list so membership follows the alliance. Everything open from the 19 November entry (the mapper decision, the planned fleets rollout, the Fractured Skies cron lines, the earlier items).
 
 **Next.** Whichever session the owner opens: nothing pending on the server.
