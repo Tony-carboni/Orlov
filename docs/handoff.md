@@ -4,6 +4,17 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 
 ---
 
+## 2026-12-07 (12:30 UTC) — desktop session (PC) → any session
+
+**Runbook / topic:** the State of the Alliance, December 2026 (runbook 15 D); earlier this week the Shipyard Projects page 0.41.0 to 0.41.6 (runbook 13), the zKillboard monthly reference (docs/reference/zkill-monthly.md), socom.1 (Logan-Riddick) refreshed into OARMI.
+
+**Done.** The post is public at alliance.orlovfamily.space/2026-12-07-state-of-the-alliance-december-2026.html (built on the PC, copied to ~/aa-docker/alliance-site/; posts.json carries it, so the Finance tab opens a new reporting period from 7 December at its next read). Two parts, The Alliance then the corporation, tiles from ESI (3 corporations, 131 members), zKillboard (41 characters active in PvP, 232 kills for 31 B since 30 October against 61 for 9.6 B before; nine out of ten killmails in EU prime by timestamp) and the Finance books (balance 1.14 B = the Result above the owner's 5 B budget, net income 636 M, buyback paid out 3.73 B; the LP figure 2,018,000 and heartbeats about 50 are the owner's). The in-game extract is site/alliance/drafts/state-of-the-alliance-december-2026-ingame.txt (3,626 characters); the owner sends the mails. Drafts are previewed under the site's /preview/ folder (build.py, token in the gitignored .preview-token); a folder copied with scp needs chmod 755, or nginx answers 403.
+
+**Owner by hand.** Send the in-game mails. The Catherine Frey "Every scope" login on the front door (My settings) is still open; after it the Projects Officer title holders can be read.
+
+**Open.** Everything of the 21 November entry (the mapper, the planned fleets rollout, the Fractured Skies check, the older items); the LP buy rate per corporation for the books if the owner confirms (24th Imperial Crusade at 1,000).
+
+**Next.** Whichever session the owner opens: nothing pending on the server.
 ## 2026-12-05 (10:50 UTC) — laptop session → any session
 
 **Runbook / topic:** the bot (`deploy/orlovbot`) and auth groups: `/whops`, so the WH Operations leaders hand out that one role (owner's ask of 5 December, after the section itself; see the entry below).
@@ -83,22 +94,3 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 
 
 ---
-
-## 2026-11-28 (06:50 UTC) — laptop session → any session
-
-**Runbook / topic:** runbook 13 section C: Shipyard 0.42.0, the Mail tab (owner's ask of 28 November: read his EVE mail outside the game, on the Shipyard).
-
-**Done.** Built, tested and released; the release note in runbook 13 C has the detail. New: `services/mail.py` (headers per character with paging by `last_mail_id`, labels and mailing lists, sender names through `/universe/names/` with a split-on-404 fallback and a month's cache, `clean_body`, `read`), views `mail_view` and `mail_body` (both behind `access.allows("mail")`, so full-access members only), `templates/shipyard/mail.html`, `static/shipyard/mail.js`, the nav entry, `mail` in `access.ALL_TABS`, two cache settings, 15 tests (179 in total). No model, no migration, no beat entry. Server: commit `8600cb3` pinned, backup `aa-db-2026-11-28-0640.sql.gz`, build, collectstatic from the new image, `up -d`, nginx; the page answers 200 for the owner with 312 rows, the script is served, a visitor is sent to the SSO login, the bot found its boards again and reports the radio patch active.
-
-**Findings.**
-- Privacy rule built in and tested: a member reads only the mail of characters on their own account, through their own token; nothing is stored; no director, manager or superuser view exists. Keep it that way unless the owner says otherwise.
-- The live dry run printed counts only (no subjects, senders or bodies); do the same in later sessions.
-- `makemigrations shipyard --check` reports a pending index rename on `LpSnapshot` (`shipyard_lp_charact_6b1f2e_idx` → `…_00de85_idx`). It predates this release and was not touched; harmless at runtime, worth a small migration when the LP log is next worked on.
-- Test settings for a run before collectstatic: override `STORAGES["staticfiles"]` with the plain `StaticFilesStorage`, or the manifest storage raises on a new static file.
-- One of the owner's 11 characters has no token with the mail scope; the page names it.
-
-**Owner by hand.** Open https://shipyards.orlovfamily.space/shipyard/mail/ and look. `/radio on` if the radio was playing (the rollout restarted the bot).
-
-**Open.** Everything open from the 27 November entry (the five projects without a delivery office, the structures token, proof that the radio survives a member leaving) and from the earlier entries.
-
-**Next.** Whichever session the owner opens: nothing pending on the server.
