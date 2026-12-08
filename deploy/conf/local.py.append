@@ -380,3 +380,9 @@ ORLOVBOT_BLACKLIST_HOUR = 8
 ORLOVBOT_BLACKLIST_MENTION = "<@&1561411839336644780>"  # OARMI Director
 ORLOVBOT_BLACKLIST_STATES = ["Family Member"]
 ORLOVBOT_ALLIANCE_ID = 99015337  # The Orlov Family
+
+# Fuel reminder (runbook 26): every morning the bot lists in this channel every structure with less than this many days of fuel.
+ORLOVBOT_FUEL_REMINDER_CHANNEL = "oarmi-directors"
+ORLOVBOT_FUEL_REMINDER_HOUR = 8
+ORLOVBOT_FUEL_REMINDER_DAYS = 14
+ORLOVBOT_FUEL_REMINDER_MENTION = "<@&1561411839336644780>"  # OARMI Director
