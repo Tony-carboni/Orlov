@@ -32,9 +32,11 @@ How it works:
 
 ✅ Done when `#oarmi-directors` shows "Structures running low on fuel" and `/fuel` appears in the command popup.
 
-## B. Fixing the stale Structures read (owner, 5 min)
+## B. When the Structures read goes stale
 
-On auth open **Structures → Add Owner** and log in with a character of the structure-owning corp that holds the Director role (the one used before was "Gewoon voor structures"). Accept the scopes. Within 30 minutes the Structures app reads EVE again, the structure board's "Structure data from EVE is old" warning disappears, and the fuel figures are live. Runbook 10, Troubleshooting, has the same steps.
+What happened on 2026-11-18: the Structures app failed once to refresh the token of its sync character (Vieze Jonge Pass, the owner's alt in GWON; probably a short EVE login outage) and switched that character off for good in its owner record (`is_enabled = False`, reason "No valid token found for character"). The character kept valid tokens with the structures scope, but the app never re-enables a character by itself, so the structures, their fuel and the war notifications stood still for 20 days. On 2026-12-08 the local session set the character back to enabled, cleared the reason and queued `structures.tasks.update_structures_esi_for_owner` and `fetch_notification_for_owner`; one minute later the data was live (the Raitaru had 39 days of fuel, not 9) and a correction was posted in `#oarmi-directors`.
+
+To fix it next time: on auth, admin → Structures → Owners → the owner → its characters: tick *is enabled*, clear the reason, save; the next half-hourly read follows. Ask a session, which does the same from the shell. Only when the character has no valid token at all (left the corp, lost the Director role, revoked the login) is a new **Structures → Add Owner** login needed. The sign is the warning "Structure data from EVE is old" on the structure board, and in this note's footer.
 
 ## Changing things later
 
