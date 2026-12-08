@@ -18,5 +18,6 @@ def register_cogs():
         "orlovbot.cogs.leadership",
         "orlovbot.cogs.blacklist",
         "orlovbot.cogs.fuelreminder",
+        "orlovbot.cogs.inactive",
         "orlovbot.cogs.whops",
     ]

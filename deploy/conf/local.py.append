@@ -386,3 +386,18 @@ ORLOVBOT_FUEL_REMINDER_CHANNEL = "oarmi-directors"
 ORLOVBOT_FUEL_REMINDER_HOUR = 8
 ORLOVBOT_FUEL_REMINDER_DAYS = 14
 ORLOVBOT_FUEL_REMINDER_MENTION = "<@&1561411839336644780>"  # OARMI Director
+
+# Inactive members (runbook 27): a weekly report in this channel of every corporation character not online for this many days,
+# with the main a known alt belongs to. Source: EVE member tracking when a director token with esi-corporations.track_members.v1
+# exists, else Member Audit. ORLOVBOT_KNOWN_ALTS mirrors docs/reference/known-alts.md for characters not registered in auth.
+ORLOVBOT_INACTIVE_CHANNEL = "oarmi-directors"
+ORLOVBOT_INACTIVE_DAYS = 90
+ORLOVBOT_INACTIVE_WEEKDAY = 0   # 0 = Monday
+ORLOVBOT_INACTIVE_HOUR = 8      # EVE time
+ORLOVBOT_INACTIVE_CORP_ID = 98843356
+ORLOVBOT_INACTIVE_MENTION = ""
+ORLOVBOT_KNOWN_ALTS = {
+    "Goedweer2": "Goedweer", "Goedweer3": "Goedweer", "Goedweer4": "Goedweer", "Goedweer5": "Goedweer",
+    "MinerTavaga": "Tavaga", "Josh HavensAlt": "Josh Havenguard", "Frankie0": "Francis01", "Petrosyan": "Hamu",
+    "Abyussy Doodoospace": "Nick Mineypoo", "Lillianth Stellarum": "Logan Grishnar", "Master Hacer": "Master Selin",
+}

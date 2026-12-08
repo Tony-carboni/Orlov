@@ -1,5 +1,7 @@
 # Known alts not registered in auth
 
+The bot's weekly inactive-members report (runbook 27) carries a copy of this table as `ORLOVBOT_KNOWN_ALTS` in `conf/local.py`; change both. Master Hacer (alt of Master Selin, confirmed 2026-11-19) is in that copy too.
+
 Owner's rule (2026-10-30): the characters below are alts of members who are in auth. A check of "corp characters not known on auth" treats them as known and leaves them out of the list. They are still not registered, so auth itself (Member Audit, the leaderboard's per-pilot fold, Discord) does not see them until their owner adds them.
 
 | Character | Main (auth account) |
