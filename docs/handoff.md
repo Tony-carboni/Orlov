@@ -4,6 +4,30 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 
 ---
 
+## 2026-12-12 (13:40 UTC) — laptop session → any session
+
+**Runbook / topic:** Shipyard 0.45.0 (runbook 13 C): the Entropic page; before it the same day two read-only answers on drone mutaplasmids.
+
+**Done.**
+- **Shipyard 0.45.0 is live** (commit e71bad7 pinned; backup aa-db-2026-12-12-1330.sql.gz and requirements.txt.pre-0.45.0 in ~/backups; 197 tests; migration 0042_entropic_page, two new tables; up -d, nginx). New tab **Entropic** (/shipyard/entropic/, full access only): per disintegrator size (Light, Heavy, Supratidal, Ultratidal) three tiles side by side, T1, T2 and Veles, each with the cost of one gun broken down, the stage before priced both made and bought with the cheaper one used, a Make it or Buy it verdict against Jita's lowest sell and the profit after tax; under them the decryptor table for the T2 copy (none, the eight decryptors, a bought copy) per finished gun with the cheapest marked. Scoped and enduring variants are left out at the owner's word; the Ultratidal has no Veles. Details in the release note in runbook 13 and in the plugin's README.
+- The data was filled once by hand after the release (215 build rows for 5 facilities, 11 of 11 blueprint copies priced from contracts, all 34 types priced). From here it runs by itself: build figures with the six-hourly build refresh (log step "entropic"), contracts and prices on the hour.
+- First reading for the owner's Raitaru (13:37 UTC): Light and Heavy and Supratidal T1 and T2 are cheaper made than bought; Veles Light is cheaper bought (its copy costs 16.67 M a run), Veles Heavy and Supratidal cheaper made; Ultratidal T1 is cheaper bought (its copy costs 50 M a run), Ultratidal T2 cheaper made from a bought T1. Cheapest T2 copy: no decryptor (Light), Parity (Heavy), Process (Supratidal), Optimized Attainment (Ultratidal); for the three subcapital sizes the decryptors differ by less than 0.1 M a gun.
+
+**Findings.**
+- Entropic blueprints do not trade on the market, only copies on contracts; the page prices one run from the cheapest five runs on offer in Jita, and a copy nobody offers is left out of the total and marked. The capital copies are thinly offered, so their price can jump.
+- EVE Ref reports a job cost of 0 for the Veles jobs (the Triglavian materials carry almost no adjusted price). Not checked in the game; the job window in EVE is the reference.
+- Read-only answers the same day, nothing changed: which attributes the medium drone mutaplasmids roll on a Caldari Navy Vespa, and a simulation at Jita prices (Exigent Durability about 62 M per drone with better shields and at least equal tracking and damage, one in twelve rolls).
+- The local preview of a page cannot be opened in the browser pane for a screenshot (a local file); the check was the rendered text and a fetch of the live page as the owner.
+
+**Owner by hand.** Look at the Entropic tab and say what to change. `/radio on` if the radio was playing (the bot restarted with the release, 13:33 UTC). Still open: yes or no to the proposals in the entry below (the calendar-month leaderboard; Move Members for Family Members; a watchdog for the Structures sync character).
+
+**Open.** As in the entries below.
+
+**Next.** Nothing pending on the server.
+
+
+---
+
 ## 2026-12-12 (08:05 UTC) — laptop session → any session
 
 **Runbook / topic:** Shipyard 0.44.0 (runbook 13 C): mineral value columns on the Projects page, and the project read that missed the oldest projects; before it, on 6 and 11 December, the dashboard's ISK/LP rates, a check of who can move people in voice, a profit sum and a check of the buyback leaderboard.
@@ -80,26 +104,3 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 **Open.** As in the entries below.
 
 **Next.** Nothing pending on the server.
-
-
----
-
-## 2026-12-04 (20:15 UTC) — laptop session → any session
-
-**Runbook / topic:** runbook 13 section C: Shipyard 0.43.0, Update LP in stock on Finance (owner's ask of 4 December: a button to update the LP in store by hand).
-
-**Done.** Built, tested and released; the release note in runbook 13 C has the detail. `LpDonation` got `counted` and a signed `units` (migration 0041); `services/books.py` got `count_lp`, `lp_in_books`, the "LP counted in the wallet" movement, the `counted` kind in the LP log and `lp_last_count`; view `finance_lp_count` (POST, `manage_shipyard` only) at `/shipyard/finance/lp/count/`; the form is `templates/shipyard/_lp_count_form.html`, included on Finance and on the corporation LP log. Three new tests, 182 in total. Server: commit `aafb736` pinned, backup `aa-db-2026-12-04-2004.sql.gz`, build, migrate, `up -d`, nginx. Checked live, read-only: both pages answer 200 for the owner with the button and the form, the books' figure in the form is 2,016,953 LP, a visitor is sent to the SSO login, a member without `manage_shipyard` gets 403, no count was posted.
-
-**Findings.**
-- A live sheet now reads the LP donations register up to the present moment instead of up to the journal's last line, so a count (and a donation entered for today) shows at once. Stock batches still wait for the journal; `lp_in_books` allows for that.
-- `makemigrations shipyard --check` still reports only the old pending index rename on `LpSnapshot`; left alone again.
-- Earlier the same day, read-only: Crank Mann (auth user `Crank_Mann`, Discord `crankman88`) is no longer in the Discord server; no kick or ban in the audit log, so he left by himself. He is still in OARMI and a Family Member in auth. Nothing was changed.
-
-**Owner by hand.** Open the corporation wallet in game, the LP tab, read the State Protectorate figure, then Finance → Update LP in stock and type it. `/radio on` if the radio was playing (the rollout restarted the bot).
-
-**Open.** As in the entries below.
-
-**Next.** Nothing pending on the server.
-
-
----
