@@ -322,6 +322,32 @@ def dashboard_rows(market, settings=None) -> list[OreRow]:
     return rows
 
 
+def net_values(type_ids, market, settings=None) -> dict:
+    """{type id: what one unit's minerals are worth after the structure tax}, the same figure as OreRow.net_value
+    (minerals at Jita's lowest sell, the yield of `settings`, the corporation's own setup when None). A type that is
+    no ore we know, or whose minerals are not all priced, is left out. For pages that need the figure without the
+    whole Reprocessing table (the Projects page, 0.44.0)."""
+    ores = list(Ore.objects.filter(type_id__in=[int(t) for t in type_ids if t]))
+    if not ores or market is None:
+        return {}
+    mat_ids = {int(k) for o in ores for k in o.materials}
+    sell = dict(PriceSnapshot.objects.filter(location=market, type_id__in=mat_ids).values_list("type_id", "sell_min"))
+    tax = float(app_settings.SHIPYARD_REPRO_TAX)
+    out = {}
+    for ore in ores:
+        y = yield_for(ore, settings)
+        gross = 0.0
+        for k, qty in ore.materials.items():
+            price = sell.get(int(k))
+            if price is None:
+                break
+            gross += float(qty) / max(1, ore.portion_size) * y * price
+        else:
+            if gross > 0:
+                out[ore.type_id] = gross * (1.0 - tax)
+    return out
+
+
 def families_by_kind(ores=None) -> dict[str, list[str]]:
     ores = ores if ores is not None else Ore.objects.filter(is_active=True)
     out = {k: [] for k in KINDS}

@@ -11,13 +11,19 @@ projects need at a glance.
   ice, all in their compressed form, which is what the projects take. Ice is not priced from the
   market: every block counts SHIPYARD_PROJECTS_ICE_ISK (150,000 ISK), the corporation's own rate.
 
+- Next to both, what one unit's minerals are worth (0.44.0, owner, 2026-12-12: "so I can see when buy prices
+  fluctuate if I should stick to my current listing or not"): 100 % of the mineral output value and the
+  corporation's 95 % of it, the Reprocessing tab's figure (minerals at Jita's lowest sell, the corporation's own
+  reprocessing setup, after the structure tax) and the share the direct sales use (directsales.ORE_SHARE).
+
 The projects come from the hourly read of services/projects.py; the prices from the hourly Jita
 refresh (tasks.refresh_prices includes these types).
 """
 
 from .. import app_settings
 from ..models import CorpProject, MarketLocation, MaterialType, PriceSnapshot
-from . import projectbooks, projects
+from . import projectbooks, projects, reprocessing
+from .directsales import ORE_SHARE
 
 # (group title, [(type id, name)]); the names are fixed here so the page needs no name cache
 ORE_GROUPS = [
@@ -149,22 +155,40 @@ def _market():
     return MarketLocation.objects.filter(is_active=True).order_by("-is_default", "name").first()
 
 
+def minerals_share() -> float:
+    """The corporation's share of the mineral value, in percent (95: the direct sales' rule)."""
+    return ORE_SHARE * 100.0
+
+
+def minerals(type_id, values: dict) -> dict:
+    """{minerals, minerals_share}: one unit's mineral output value in full and at the corporation's share; None when not known."""
+    full = values.get(type_id)
+    return {"minerals": full, "minerals_share": full * ORE_SHARE if full else None}
+
+
+def reward_vs_minerals(reward, full):
+    """A project's reward per unit as a percentage of the unit's mineral value, or None."""
+    return 100.0 * reward / full if reward and full else None
+
+
 def ore_prices() -> dict:
-    """{groups: [{title, rows: [{type_id, name, buy, fixed, family, grade}]}], market, fetched_at}: buy_pct() of Jita's best buy per unit, the ice at the fixed rate."""
+    """{groups: [{title, rows: [{type_id, name, buy, fixed, family, grade, minerals, minerals_share}]}], market, fetched_at}:
+    buy_pct() of Jita's best buy per unit, the ice at the fixed rate; minerals = one unit's mineral output value, in full and at the corporation's share."""
     market = _market()
     snaps = {p.type_id: p for p in PriceSnapshot.objects.filter(location=market, type_id__in=list(price_type_ids()))} if market else {}
     fetched = max((p.fetched_at for p in snaps.values()), default=None)
+    values = reprocessing.net_values([tid for _, items in ORE_GROUPS for tid, _ in items], market)
     groups = []
     for title, items in ORE_GROUPS:
         rows = []
         for tid, name in items:
             _, family, grade = classify(name)
             if title == ICE_GROUP:
-                rows.append({"type_id": tid, "name": name, "buy": ice_isk(), "fixed": True, "family": family, "grade": grade})
+                rows.append({"type_id": tid, "name": name, "buy": ice_isk(), "fixed": True, "family": family, "grade": grade, **minerals(tid, values)})
             else:
                 snap = snaps.get(tid)
                 rows.append({"type_id": tid, "name": name, "buy": (snap.buy_max * buy_pct() / 100 if snap and snap.buy_max else None), "fixed": False,
-                             "family": family, "grade": grade or "Base"})
+                             "family": family, "grade": grade or "Base", **minerals(tid, values)})
         groups.append({"title": title, "rows": rows})
     return {"groups": groups, "market": market, "fetched_at": fetched}
 
@@ -187,7 +211,9 @@ def flag_of(project) -> str:
 
 def project_rows(cid=None) -> dict:
     """{running: [...], sections: [...], counts: {running, nearly, full, price}};
-    a row = {project, item, pct, flag, left, price_pct, price_flag, family, grade}.
+    a row = {project, item, pct, flag, left, price_pct, price_flag, family, grade, minerals, minerals_share, minerals_pct}
+    (minerals = one unit's mineral output value, minerals_share the corporation's 95 % of it, minerals_pct the reward as a
+    percentage of the full value; None for an item that is no ore).
 
     running: the active projects, fullest first; a project whose deliveries reach the target stays listed with the flag
     'done' (shown as Full) until EVE closes it, then it leaves the page (owner, 2026-11-25: no completed section)."""
@@ -199,12 +225,14 @@ def project_rows(cid=None) -> dict:
     # Jita's best buy of every delivered type, for the price check; the ice is not priced from the market and gets no check
     buys = dict(PriceSnapshot.objects.filter(location=market, type_id__in=[t for t in type_ids if t]).values_list("type_id", "buy_max")) if market else {}
     ice_ids = {tid for title, items in ORE_GROUPS if title == ICE_GROUP for tid, _ in items}
+    values = reprocessing.net_values(type_ids, market)
     running = []
     for p in qs:
         tid = projectbooks.delivered_type(p)
         price_pct, price_flag = price_check(p.reward_per_contribution, None if tid in ice_ids else buys.get(tid))
         running.append({"project": p, "item": _item_name(p, names), "pct": min(100.0, p.progress_pct), "flag": flag_of(p),
-                        "left": max(0, p.progress_desired - p.progress_current), "price_pct": price_pct, "price_flag": price_flag})
+                        "left": max(0, p.progress_desired - p.progress_current), "price_pct": price_pct, "price_flag": price_flag,
+                        **minerals(tid, values), "minerals_pct": reward_vs_minerals(p.reward_per_contribution, values.get(tid))})
     running.sort(key=lambda r: (-r["pct"], r["project"].name.lower()))
     return {"running": running, "sections": family_sections(running),
             "counts": {"running": len(running), "nearly": sum(1 for r in running if r["flag"] == "nearly"),

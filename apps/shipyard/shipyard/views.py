@@ -273,6 +273,7 @@ def projects_board_view(request):
         nearly_pct=projectsboard.nearly_pct(),
         ice_isk=projectsboard.ice_isk(),
         buy_pct=projectsboard.buy_pct(),
+        minerals_share=projectsboard.minerals_share(),
         price_band=projectsboard.price_band(),
         families=projectsboard.FAMILIES,
         grades=["Base", "II-Grade", "III-Grade", "Brimful", "Glistening"],

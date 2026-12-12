@@ -9,8 +9,8 @@ from django.contrib.auth.models import Permission
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
-from ..models import CorpProject, MarketLocation, PriceSnapshot
-from ..services import projectsboard
+from ..models import CorpProject, MarketLocation, Ore, PriceSnapshot
+from ..services import projectsboard, reprocessing
 
 CORP = 98843356
 NOW = dt.datetime(2026, 11, 25, 12, 0, tzinfo=dt.timezone.utc)
@@ -101,6 +101,28 @@ class ProjectsBoardTests(TestCase):
         self.assertIn(62536, projectsboard.price_type_ids())  # Kernite is priced too (owner, 2026-11-25)
         self.assertEqual([r["name"] for r in prices["groups"][1]["rows"]][-6:], ["Compressed Kernite", "Compressed Kernite II-Grade", "Compressed Kernite III-Grade", "Compressed Pyroxeres", "Compressed Pyroxeres II-Grade", "Compressed Pyroxeres III-Grade"])
 
+    def test_the_mineral_value_of_a_unit_in_full_and_at_95_pct(self):
+        """0.44.0: next to the reward and the Jita price, what a unit's minerals are worth (the Reprocessing tab's figure)."""
+        veld = Ore.objects.create(type_id=62516, name="Compressed Veldspar", group_id=462, group_name="Veldspar", kind="ore", family="Veldspar",
+                                  portion_size=100, materials={"34": 400})
+        PriceSnapshot.objects.create(type_id=34, location=self.market, sell_min=5.0, buy_max=4.5, fetched_at=NOW)
+        full = 400 / 100 * reprocessing.yield_for(veld) * 5.0 * 0.98  # 4 Tritanium a unit, the owner's yield, less the 2 % structure tax
+        self.assertAlmostEqual(full, 15.86, places=2)
+        self.assertAlmostEqual(next(r for r in reprocessing.dashboard_rows(self.market) if r.ore.type_id == 62516).net_value, full)  # one figure, two pages
+        rows = {r["project"].name: r for r in projectsboard.project_rows()["running"]}
+        self.assertAlmostEqual(rows["Veldspar"]["minerals"], full)
+        self.assertAlmostEqual(rows["Veldspar"]["minerals_share"], full * 0.95)
+        self.assertAlmostEqual(rows["Veldspar"]["minerals_pct"], 100 * 1_000 / full)
+        self.assertEqual((rows["Bitumens"]["minerals"], rows["Bitumens"]["minerals_share"], rows["Bitumens"]["minerals_pct"]), (None, None, None))  # no ore row, no figure
+        by_name = {r["name"]: r for g in projectsboard.ore_prices()["groups"] for r in g["rows"]}
+        self.assertAlmostEqual(by_name["Compressed Veldspar"]["minerals"], full)
+        self.assertAlmostEqual(by_name["Compressed Veldspar"]["minerals_share"], full * 0.95)
+        self.assertIsNone(by_name["Compressed White Glaze"]["minerals"])
+        # a mineral without a price: no figure rather than a part of one
+        Ore.objects.filter(pk=62516).update(materials={"34": 400, "35": 10})
+        self.assertNotIn(62516, reprocessing.net_values([62516], self.market))
+        self.assertEqual(projectsboard.minerals_share(), 95.0)
+
     def test_the_page_needs_the_projects_permission(self):
         officer = get_user_model().objects.create_user("bern", password="x")
         AuthUtils.add_main_character_2(officer, "Bern Akiga", 3002, corp_id=CORP, corp_name="OARMI", alliance_id=None, alliance_name="")
@@ -118,6 +140,8 @@ class ProjectsBoardTests(TestCase):
         self.assertIn("Compressed White Glaze", html)
         self.assertIn("90 % of Jita buy", html)
         self.assertIn("Remake, pays too much", html)
+        self.assertIn("95 % of minerals", html)
+        self.assertIn("100 % of minerals", html)
         self.assertIn('href="/shipyard/projects/board/"', html)  # the nav shows the tab
         from .. import access
         self.assertEqual(access.allowed_url_names(officer), {"projects_board", "projects_board_refresh", "use_character", "relogin_character", "go"})  # not the full Corp projects page

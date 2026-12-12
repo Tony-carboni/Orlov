@@ -53,20 +53,40 @@ def _get(path: str, access_token: str, params=None) -> dict:
 
 
 def _paged(path: str, access_token: str, key: str, params=None, max_pages: int = 50) -> list:
-    """Cursor-paged list routes: follow `cursor.after` until it runs out."""
-    out, after, pages = [], None, 0
+    """Cursor-paged list routes, every row once.
+
+    The first page holds the `limit` most recently modified rows; `cursor.before` leads to the older ones and
+    `cursor.after` to anything newer. Both are followed until a page comes back empty or brings nothing new
+    (0.44.0: only `after` was followed, so from the 101st project on the oldest ones were never read and got
+    flagged as gone, 72 of 172 by 2026-12-11)."""
     params = dict(params or {})
     params.setdefault("limit", 100)
-    while pages < max_pages:
-        if after:
-            params["after"] = after
-        data = _get(path, access_token, params)
-        out.extend(data.get(key) or [])
-        after = (data.get("cursor") or {}).get("after")
-        pages += 1
-        if not after:
-            break
-        polite_pause()
+    data = _get(path, access_token, params)
+    out, seen, pages = [], set(), 1
+
+    def take(rows) -> int:
+        new = 0
+        for row in rows:
+            ident = row.get("id") if isinstance(row, dict) else None
+            if ident is not None and ident in seen:
+                continue
+            if ident is not None:
+                seen.add(ident)
+            out.append(row)
+            new += 1
+        return new
+
+    take(data.get(key) or [])
+    first_cursor = data.get("cursor") or {}
+    for direction in ("before", "after"):
+        cursor = first_cursor.get(direction)
+        while cursor and pages < max_pages:
+            polite_pause()
+            data = _get(path, access_token, {**params, direction: cursor})
+            pages += 1
+            if not take(data.get(key) or []):
+                break
+            cursor = (data.get("cursor") or {}).get(direction)
     return out
 
 
@@ -109,6 +129,7 @@ def refresh() -> dict:
         row.reward_remaining = float(reward.get("remaining") or 0)
         row.last_modified = _parse_dt(p.get("last_modified"))
         row.last_seen = now
+        row.missing = False  # listed again (0.44.0: the flag used to stay once set)
         if changed or not row.details:
             try:
                 d = _get(f"/corporations/{cid}/projects/{pid}", access_token)
