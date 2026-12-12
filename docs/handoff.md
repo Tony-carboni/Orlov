@@ -4,6 +4,30 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 
 ---
 
+## 2026-12-12 (08:05 UTC) — laptop session → any session
+
+**Runbook / topic:** Shipyard 0.44.0 (runbook 13 C): mineral value columns on the Projects page, and the project read that missed the oldest projects; before it, on 6 and 11 December, the dashboard's ISK/LP rates, a check of who can move people in voice, a profit sum and a check of the buyback leaderboard.
+
+**Done.**
+- **Shipyard 0.44.0 is live** (commit 9673c8f pinned; backup aa-db-2026-12-12-0754.sql.gz and requirements.txt.pre-0.44.0 in ~/backups; 185 tests; no migration, no static files; up -d, nginx). The Projects page shows **95 % of minerals** and **100 % of minerals** per unit in both tables (owner's ask: judge a listing against the mineral value when Jita's buy orders move). 100 % is the Reprocessing tab's net value, 95 % the direct sales' share; details in the release note in runbook 13 and in the plugin's README.
+- **The project read sees every project again.** EVE's list is cursor-paged, newest 100 first; the read never followed cursor.before, so from the 101st project on (4 November) the oldest were flagged as gone, 72 of 172 by 11 December, among them two running ones (glist coesite, crystalline isogen) that the Projects page and the balance sheet's project pools left out. Fixed in 0.44.0; the hourly task run once by hand at 07:57 UTC: 177 projects, 0 gone, 26 running on the page. No payout was ever lost (progress, state and pool of every project matched EVE on 11 December).
+- **Dashboard ISK/LP (6 December, owner's figures):** LpFaction rows Imperial Navy 900 to 1,000 and Caldari Navy 900 to 925; Federation Navy 850 and Republic Fleet 725 unchanged; the Finance settings (LP buy and stock rate 800, target 900) untouched. A database value, nothing in the repository.
+
+**Findings.**
+- **The buyback leaderboard is not broken** (owner, 11 December: "the top contributors don't seem to be increasing anymore"). It is a rolling 30-day window: in the week to 11 December 603.9 M of payouts came in and 1,370.0 M from the busy first half of November aged out, so the totals fell while the corporation kept buying (board total 4,103.9 M on 27 November, 2,685.1 M on 11 December). The board matched a fresh calculation and EVE to the ISK. Proposed to the owner and not answered yet: a board for the calendar month so far, which only goes up and starts again on the 1st (a change to orlovbot/cogs/leaderboards.py and a bot restart).
+- **Family Members cannot move people in voice, except in voice-4** (owner asked for a confirmation on 6 December; read-only check). The Family Member role has no server-wide Move Members; only the Member channels category grants it. Officers, CEOs and directors can move people in every voice channel they can join. Proposed and not answered yet: Move Members on the Family Member role server-wide (role 1555294152080498738, permissions 0 to 16777216), which lets any member move anyone, the owner included.
+- A read-only sum for the owner on 11 December: per 1,000 runs (3,000 units) in the Isikano Raitaru at that day's Jita prices, ME 10, Auto-Integrity Preservation Seals about 23.6 M profit and Life Support Backup Units about 52.1 M; nobody in auth is known to own either blueprint.
+- EVE's daily downtime (11:00 UTC, a few minutes) makes ESI type reads fail; a check run at 11:05 that seems to show a broken ESI is only that.
+
+**Owner by hand.** `/radio on` if the radio was playing (the bot restarted with the release, 07:56 UTC). Say yes or no to the two proposals above (the calendar-month leaderboard; Move Members for Family Members). Still open from the entries below: tell Bern and Logan about /whops; whether officers and CEOs get into voice 3 and allied CEOs into the member voice channels; the Catherine Frey "Every scope" login.
+
+**Open.** As in the entries below.
+
+**Next.** Nothing pending on the server.
+
+
+---
+
 ## 2026-12-07 (12:30 UTC) — desktop session (PC) → any session
 
 **Runbook / topic:** the State of the Alliance, December 2026 (runbook 15 D); earlier this week the Shipyard Projects page 0.41.0 to 0.41.6 (runbook 13), the zKillboard monthly reference (docs/reference/zkill-monthly.md), socom.1 (Logan-Riddick) refreshed into OARMI.
@@ -73,26 +97,6 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 **Owner by hand.** Open the corporation wallet in game, the LP tab, read the State Protectorate figure, then Finance → Update LP in stock and type it. `/radio on` if the radio was playing (the rollout restarted the bot).
 
 **Open.** As in the entries below.
-
-**Next.** Nothing pending on the server.
-
-
----
-
-## 2026-11-28 (15:45 UTC) — laptop session → any session
-
-**Runbook / topic:** Discord, category Member channels (owner's asks of 28 November): a `#wormhole` channel, and trade as a threads-only channel.
-
-**Done.** Through the bot's token from the Django shell, as in `deploy/discord-admin/`. (1) `#wormhole` (text, id `1576259543799828580`) created with the overwrites of `#alliance-chat`, in sync with the category. (2) Trade: Discord cannot convert a text channel, so a **forum channel** `#trade` (id `1576260338146476054`) was created with the same overwrites: one post per listing, the talk inside the post; post guidelines set, tags WTS, WTB and Closed, list view, newest first. The old text channel (id `1555298172887109742`, 51 messages, 2 running threads) was kept, renamed `#trade-old` and made read-only for Family Member (Send Messages and Create Threads denied; Send Messages in Threads left on so the two running threads can finish). Nothing was deleted and no message was posted.
-
-**Findings.**
-- The server is not a Community server; forum channels work without it.
-- The Family Member overwrite on the category Member channels allows Mention Everyone, so any member can ping `@everyone` in those channels. Left as it is; the owner's call.
-- Order in the category after Discord renumbered: alliance-chat, wormhole, faction-warfare, mining-and-industry, trade, trade-old.
-
-**Owner by hand.** Tell the members that listings now go in the `#trade` forum. Delete `#trade-old` when its two threads are done, or say so and a session does it.
-
-**Open.** As in the entry below.
 
 **Next.** Nothing pending on the server.
 
