@@ -282,6 +282,36 @@ def projects_board_view(request):
     ))
 
 
+ENTROPIC_SKILLS_SESSION_KEY = "shipyard_entropic_skills"
+
+
+@login_required
+@access.allows("entropic")
+def entropic_view(request):
+    """The Entropic page (0.45.0, owner, 2026-12-12): per disintegrator size three tiles, T1, T2 and Veles, each with its
+    cost broken down and its input priced both made and bought, and for T2 the table of decryptors with the cheapest
+    marked. The three invention skills are picked on the page (every one V until then) and kept in the session."""
+    from .services import entropic
+    settings = board.get_user_settings(request.user)
+    skills = dict(request.session.get(ENTROPIC_SKILLS_SESSION_KEY) or {})
+    changed = False
+    for key, _ in entropic.SKILLS:
+        if key in request.GET:
+            skills[key] = _int(request.GET.get(key), 5, 0, 5)
+            changed = True
+    if changed:
+        request.session[ENTROPIC_SKILLS_SESSION_KEY] = skills
+    rates = tax_rates(settings.market, settings)
+    return render(request, "shipyard/entropic.html", _context(
+        request,
+        data=entropic.page(settings.facility, settings.market, rates, skills),
+        settings=settings,
+        rates=rates,
+        skills=[(key, label, int(skills.get(key, 5))) for key, label in entropic.SKILLS],
+        levels=range(0, 6),
+    ))
+
+
 PROJECTS_BOARD_COOLDOWN_KEY = "shipyard:projects_board_refresh"
 PROJECTS_BOARD_COOLDOWN_SECONDS = 120
 
@@ -641,7 +671,7 @@ def refresh_now(request):
     from . import tasks
     # back to the tab the button was pressed on
     back = request.POST.get("next", "index")
-    target = "shipyard:" + (back if back in ("index", "reprocessing", "scrapmetal") else "index")
+    target = "shipyard:" + (back if back in ("index", "reprocessing", "scrapmetal", "entropic") else "index")
     if cache.get(REFRESH_COOLDOWN_KEY):
         messages.info(request, "A refresh was started less than five minutes ago; the numbers update as it finishes.")
         return redirect(target)

@@ -25,6 +25,11 @@
             <i class="fas fa-gas-pump fa-fw"></i> Fuel blocks
         </a>
         {% endif %}
+        {% if 'entropic' in tabs %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'entropic' %}active{% endif %}" href="{% url 'shipyard:entropic' %}" title="Entropic disintegrators stage by stage: T1, T2 and Veles, make or buy, and the decryptor table">
+            <i class="fas fa-bolt fa-fw"></i> Entropic
+        </a>
+        {% endif %}
         {% if 'reprocessing' in tabs %}
         <a class="nav-link {% if request.resolver_match.url_name == 'reprocessing' %}active{% endif %}" href="{% url 'shipyard:reprocessing' %}">
             <i class="fas fa-recycle fa-fw"></i> Reprocessing

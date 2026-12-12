@@ -1,16 +1,17 @@
 """Background refresh. Order: indices → builds → prices → market stats."""
 
 import logging
+import os
 
 from celery import chain, shared_task
 from django.utils import timezone
 
 from . import app_settings
 from .models import (
-    BuildSnapshot, Facility, MarketLocation, MaterialType, Ore, OreMarketStats, PriceSnapshot, RefreshRun,
+    BuildSnapshot, Facility, MarketLocation, MaterialType, ModuleBuild, Ore, OreMarketStats, PriceSnapshot, RefreshRun,
     ScrapItem, Ship, ShipConfig, ShipMarketStats,
 )
-from .services import bargains, business, contracts, esi, everef, fuzzwork, hangar, industry, ledger, lplog, lpstore, nearbuy, projects, projectsboard, reprocessing, scrapmetal, wallet
+from .services import bargains, business, contracts, entropic, esi, everef, fuzzwork, hangar, industry, ledger, lplog, lpstore, nearbuy, projects, projectsboard, reprocessing, scrapmetal, wallet
 from .services.http import polite_pause
 
 logger = logging.getLogger(__name__)
@@ -76,6 +77,21 @@ def refresh_builds():
             polite_pause()
     _ensure_material_names()
     _done(run, not errors, n, "; ".join(errors[:20]))
+    refresh_entropic_builds()
+
+
+@shared_task
+def refresh_entropic_builds():
+    """The Entropic page (0.45.0): the T1, T2 (per decryptor) and Veles job of every disintegrator size at every active
+    facility, from EVE Ref's cost API. Runs at the end of refresh_builds (six-hourly); about 43 calls per facility."""
+    run = _run("entropic")
+    n, errors = 0, []
+    for fac in Facility.objects.filter(is_active=True):
+        got, errs = entropic.refresh_builds(fac)
+        n += got
+        errors.extend(errs)
+    _ensure_material_names()
+    _done(run, not errors, n, "; ".join(errors[:20]))
 
 
 def _ensure_material_names():
@@ -85,6 +101,9 @@ def _ensure_material_names():
     for mats in BuildSnapshot.objects.values_list("materials", flat=True):
         needed.update(int(m["type_id"]) for m in mats)
     needed.update(_tag_type_ids())
+    for mats, inv in ModuleBuild.objects.values_list("materials", "invention"):
+        needed.update(int(m["type_id"]) for m in mats or [])
+        needed.update(int(m["type_id"]) for m in (inv or {}).get("materials") or [])
     for tid in sorted(needed - known):
         try:
             t = everef.get_type(tid)
@@ -118,6 +137,8 @@ def refresh_prices():
     type_ids |= scrapmetal.output_type_ids()
     # the Projects page (0.41.0): the compressed ores the projects buy
     type_ids |= projectsboard.price_type_ids()
+    # the Entropic page (0.45.0): the disintegrators, their materials, the datacores and the decryptors
+    type_ids |= entropic.type_ids()
     n, errors = 0, []
     for loc in MarketLocation.objects.filter(is_active=True):
         try:
@@ -350,15 +371,25 @@ def refresh_contract_prices():
     Beat entry: shipyard_refresh_contract_prices (hourly). One 6 MB download, no ESI calls.
     """
     run = _run("contracts")
+    path = None
     try:
-        result = contracts.refresh()
+        path = contracts.download()  # one download for the ships and for the Entropic page's blueprints (0.45.0)
+        result = contracts.refresh(path)
+        extra = contracts.refresh_blueprints(entropic.blueprint_type_ids(), path)
     except Exception as exc:  # noqa: BLE001
         logger.exception("contract price refresh failed")
         _done(run, False, 0, str(exc))
         return
+    finally:
+        if path:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
     _done(run, True, result.get("priced", 0),
           f"{result.get('priced', 0)} of {result.get('ships', 0)} ships priced from {result.get('offers', 0)} contracts, "
-          f"snapshot {result.get('snapshot_at')}")
+          f"{extra.get('priced', 0)} of {extra.get('blueprints', 0)} other blueprints from {extra.get('offers', 0)}, "
+          f"snapshot {result.get('snapshot_at') or extra.get('snapshot_at')}")
 
 
 @shared_task

@@ -12,6 +12,7 @@ urlpatterns = [
     path("reprocessing/", views.reprocessing_view, name="reprocessing"),
     path("reprocessing/skills/", views.reprocessing_skills, name="reprocessing_skills"),
     path("fuel/", views.fuel_view, name="fuel"),
+    path("entropic/", views.entropic_view, name="entropic"),
     path("scrapmetal/", views.scrapmetal_view, name="scrapmetal"),
     path("bargains/", views.bargains_view, name="bargains"),
     path("bargains/refresh/", views.bargains_refresh, name="bargains_refresh"),

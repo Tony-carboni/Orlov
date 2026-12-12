@@ -228,6 +228,53 @@ class ContractPrice(models.Model):
         return f"{self.ship}: {self.price_per_run} per run from contracts"
 
 
+class BlueprintContractPrice(models.Model):
+    """Blueprint copy price from public contracts for a blueprint that belongs to no ship (0.45.0, the Entropic
+    page: the T1, T2 and Veles disintegrator copies). The same figure as ContractPrice: the average per-run price of
+    the cheapest SHIPYARD_CONTRACT_RUNS runs on offer; `offers` keeps the cheapest contracts for the hover."""
+
+    blueprint_type_id = models.PositiveIntegerField(primary_key=True)
+    price_per_run = models.DecimalField(max_digits=15, decimal_places=2)
+    lowest_per_run = models.DecimalField(max_digits=15, decimal_places=2)
+    runs_used = models.PositiveIntegerField(default=0, help_text="Runs that went into the average")
+    offers_used = models.PositiveIntegerField(default=0, help_text="Contracts that went into the average")
+    contracts = models.PositiveIntegerField(default=0, help_text="Matching contracts in the snapshot")
+    runs_available = models.PositiveIntegerField(default=0, help_text="Runs on offer in all matching contracts")
+    offers = models.JSONField(default=list, blank=True, help_text="The cheapest contracts: price, runs, ME/TE, station")
+    snapshot_at = models.DateTimeField(help_text="EVE Ref scrape time of the snapshot")
+    fetched_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "blueprint contract price"
+
+    def __str__(self):
+        return f"blueprint {self.blueprint_type_id}: {self.price_per_run} per run from contracts"
+
+
+class ModuleBuild(models.Model):
+    """What EVE Ref's cost API says one job of a module costs at a facility (0.45.0, the Entropic page): the bill of
+    materials and the job cost for `runs` runs at `me`, all skills V. For an invented module there is one row per
+    decryptor (0 = none) with the invention figures of that choice."""
+
+    facility = models.ForeignKey(Facility, on_delete=models.CASCADE, related_name="module_builds")
+    product_type_id = models.PositiveIntegerField()
+    decryptor_type_id = models.PositiveIntegerField(default=0, help_text="0 = no decryptor, or a module that is not invented")
+    runs = models.PositiveIntegerField(default=1)
+    me = models.SmallIntegerField(default=0)
+    te = models.SmallIntegerField(default=0)
+    materials = models.JSONField(default=list, help_text="[{type_id, quantity}] for all the runs together")
+    job_cost = models.FloatField(default=0, help_text="Total job cost for all the runs, incl. SCC and facility tax")
+    time_seconds = models.PositiveIntegerField(default=0)
+    invention = models.JSONField(default=dict, blank=True, help_text="{probability (all skills V), runs_per_copy, materials [{type_id, quantity}] and job_cost per attempt}")
+    fetched_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        unique_together = [("facility", "product_type_id", "decryptor_type_id")]
+
+    def __str__(self):
+        return f"module {self.product_type_id} x{self.runs} at {self.facility}"
+
+
 class Ore(models.Model):
     """A compressed ore or ice type and what it reprocesses into (services/reprocessing.py)."""
 

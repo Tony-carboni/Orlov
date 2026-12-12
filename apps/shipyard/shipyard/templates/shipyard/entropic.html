@@ -1,0 +1,113 @@
+{% extends "shipyard/base.html" %}
+{% load static shipyard_tags %}
+
+{% block shipyard_title %}Shipyard · Entropic{% endblock %}
+
+{% block shipyard_content %}
+<style>
+    .en-tile { background: var(--sy-panel); border: 1px solid var(--sy-line); border-radius: .6rem; padding: .85rem 1rem; }
+    .en-head { display: flex; align-items: center; gap: .6rem; }
+    .en-name { font-weight: 600; line-height: 1.2; }
+    .en-tier { font-size: .8rem; letter-spacing: .03em; }
+    .en-tier-t1 { background: #6c757d; }
+    .en-tier-t2 { background: #b8860b; }
+    .en-tier-veles { background: #c0392b; }
+    .en-figures { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem 1rem; margin: .75rem 0 .6rem; font-variant-numeric: tabular-nums; }
+    .en-figures .en-verdict { grid-column: 1 / span 2; }
+    .en-table { font-size: .85rem; font-variant-numeric: tabular-nums; --bs-table-bg: transparent; }
+    .en-table td { padding: .2rem .3rem; white-space: nowrap; }
+    .en-table td:first-child { white-space: normal; }
+    .en-input td { background: rgba(255, 255, 255, .05); }
+    .en-sub td { color: var(--sy-text); font-weight: 600; padding-top: .5rem; border-bottom: 0; }
+    .en-total td { font-weight: 700; border-top: 2px solid var(--sy-line); border-bottom: 0; }
+    .en-best td { background: rgba(25, 135, 84, .18); }
+    .en-size { scroll-margin-top: 1rem; }
+    #en-decryptors td, #en-decryptors th { white-space: nowrap; font-variant-numeric: tabular-nums; }
+</style>
+
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
+    <div style="max-width: 62rem">
+        <h2 class="h4 mb-1">Entropic disintegrators</h2>
+        <div class="shipyard-k small">What each gun costs to make, stage by stage: T1, then T2 from the T1 gun, then Veles from the T2 gun. Every tile prices the stage before both made and bought and uses the cheaper, and sets its own total against Jita's lowest sell, so you see at each step whether to make it or buy it. Under the tiles: every decryptor for the T2 copy, per finished gun, with the cheapest marked. Scoped and enduring variants are left out.</div>
+    </div>
+    <div class="shipyard-k small text-end">
+        Built at <strong class="text-body">{{ settings.facility.name|default:"no facility" }}</strong>{% if 'settings' in tabs %} · <a href="{% url 'shipyard:settings' %}">change</a>{% endif %}<br>
+        Materials and bought guns at {{ settings.market.name|default:"Jita" }}'s lowest sell; sales tax {{ rates.sales_tax|pct:2 }}, broker fee {{ rates.broker_fee|pct:2 }}<br>
+        {% if data.freshness.prices %}Prices of {{ data.freshness.prices|date:"j M H:i" }} EVE{% endif %}{% if data.freshness.contracts %} · contracts of {{ data.freshness.contracts|date:"j M H:i" }}{% endif %}{% if data.freshness.builds %} · build data of {{ data.freshness.builds|date:"j M H:i" }}{% endif %}
+        {% if can_refresh %}
+        <form method="post" action="{% url 'shipyard:refresh_now' %}" class="d-inline ms-2">{% csrf_token %}<input type="hidden" name="next" value="entropic"><button class="btn btn-outline-light btn-sm py-0" title="Read Jita prices and contract prices now (otherwise once an hour); at most once every five minutes"><i class="fas fa-rotate fa-fw"></i> Refresh prices</button></form>
+        {% endif %}
+    </div>
+</div>
+
+<div class="shipyard-infobar mb-3">
+    <form method="get" class="d-flex flex-wrap align-items-end gap-3" id="en-skills">
+        <div class="shipyard-k small" style="max-width: 22rem">Your invention skills set the chance of a T2 copy (every one at V until you change it; kept for this login).</div>
+        {% for key, label, level in skills %}
+        <div>
+            <label class="form-label small mb-0" for="en-skill-{{ key }}">{{ label }}</label>
+            <select class="form-select form-select-sm" id="en-skill-{{ key }}" name="{{ key }}" onchange="this.form.submit()">{% for l in levels %}<option value="{{ l }}"{% if l == level %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+        </div>
+        {% endfor %}
+        <div class="ms-auto">
+            {% for size in data.sizes %}<a class="btn btn-outline-secondary btn-sm" href="#en-{{ size.key }}">{{ size.label }}</a> {% endfor %}
+        </div>
+    </form>
+</div>
+
+{% if not data.ready %}
+<div class="alert alert-info">The build data for this facility has not been read yet. It is read every six hours with the ship builds; a manager can start it from the server. The tiles fill in after that.</div>
+{% endif %}
+
+{% for size in data.sizes %}
+<section class="en-size mb-4" id="en-{{ size.key }}">
+    <h3 class="h5 mb-2">{{ size.label }} <span class="shipyard-k fw-normal small">· {{ size.fits }}</span></h3>
+    <div class="row g-3">
+        <div class="col-lg-4">{% include "shipyard/_entropic_stage.html" with stage=size.stages.0 tier="T1" missing="No build data for this stage yet." %}</div>
+        <div class="col-lg-4">{% include "shipyard/_entropic_stage.html" with stage=size.stages.1 tier="T2" missing="No build data for this stage yet." %}</div>
+        <div class="col-lg-4">{% if size.has_veles %}{% include "shipyard/_entropic_stage.html" with stage=size.stages.2 tier="Veles" missing="No build data for this stage yet." %}{% else %}{% include "shipyard/_entropic_stage.html" with stage=None tier="Veles" missing="There is no Veles version of this size." %}{% endif %}</div>
+    </div>
+
+    {% if size.rows %}
+    <h4 class="h6 mt-3 mb-1">The T2 blueprint copy: which decryptor</h4>
+    <div class="shipyard-k small mb-2">Per finished T2 gun. Invention = the datacores, the decryptor, the invention job and one run of the T1 copy per attempt, divided by the guns an attempt gives on average (chance × runs on the copy). Build = the T1 gun at its cheaper price, the other materials at the copy's ME, and the job. The last row is a finished copy bought on a contract, with the materials of an ME 2 copy.</div>
+    <div class="table-responsive"><table class="table table-sm align-middle" id="en-decryptors">
+        <thead><tr>
+            <th>Decryptor</th>
+            <th class="text-end">Its price</th>
+            <th class="text-end" title="The chance one attempt gives a copy, with your skills">Chance</th>
+            <th class="text-end" title="Runs on the T2 copy">Runs</th>
+            <th class="text-end" title="Material and time efficiency of the T2 copy">ME / TE</th>
+            <th class="text-end" title="T2 guns one attempt gives on average: chance × runs">Guns per attempt</th>
+            <th class="text-end" title="What one attempt costs: datacores, decryptor, job and one run of the T1 copy">One attempt</th>
+            <th class="text-end">Invention per gun</th>
+            <th class="text-end">Build per gun</th>
+            <th class="text-end">Total per gun</th>
+            <th class="text-end" title="Against inventing without a decryptor">vs none</th>
+            <th></th>
+        </tr></thead>
+        <tbody>
+        {% for r in size.rows %}
+        <tr class="{% if r.best %}en-best{% endif %}">
+            <td>{% if r.type_id > 0 %}<img src="https://images.evetech.net/types/{{ r.type_id }}/icon?size=32" width="20" height="20" class="rounded me-1" alt="">{% endif %}{{ r.name }}</td>
+            <td class="text-end">{% if r.kind == 'contract' %}<span title="Per run, the average of the cheapest runs on public contracts in Jita ({{ r.contracts }} contracts, {{ r.runs_available }} runs)">{{ r.price|isk:2 }} a run</span>{% elif r.type_id %}{% if r.price is not None %}{{ r.price|isk:2 }}{% else %}<span class="text-warning">no price</span>{% endif %}{% else %}<span class="shipyard-k">–</span>{% endif %}</td>
+            <td class="text-end">{% if r.probability is not None %}{{ r.probability|floatformat:1 }} %{% else %}<span class="shipyard-k">–</span>{% endif %}</td>
+            <td class="text-end">{% if r.kind == 'contract' %}<span class="shipyard-k">–</span>{% else %}{{ r.runs }}{% endif %}</td>
+            <td class="text-end">{% if r.kind == 'contract' %}<span class="shipyard-k">varies</span>{% else %}{{ r.me }} / {{ r.te }}{% endif %}</td>
+            <td class="text-end">{% if r.units is not None %}{{ r.units|floatformat:2 }}{% else %}<span class="shipyard-k">–</span>{% endif %}</td>
+            <td class="text-end">{% if r.attempt is not None %}{{ r.attempt|isk:2 }}{% else %}<span class="shipyard-k">–</span>{% endif %}</td>
+            <td class="text-end">{{ r.invention|isk:2 }}</td>
+            <td class="text-end">{{ r.build|isk:2 }}</td>
+            <td class="text-end fw-semibold">{{ r.total|isk:2 }}</td>
+            <td class="text-end {% if r.vs_plain < 0 %}text-success{% elif r.vs_plain > 0 %}text-danger{% else %}shipyard-k{% endif %}">{% if r.vs_plain is None %}–{% elif r.vs_plain < 0 %}−{{ r.vs_plain|isk:2|cut:"-" }}{% elif r.vs_plain > 0 %}+{{ r.vs_plain|isk:2 }}{% else %}0{% endif %}</td>
+            <td>{% if r.best %}<span class="badge text-bg-success"><i class="fas fa-trophy fa-fw"></i> Cheapest per gun</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% endif %}
+</section>
+{% endfor %}
+
+<div class="shipyard-k small">Bills of materials, job costs and invention chances come from EVE Ref's cost API for your facility, with every industry skill at V, and are read every six hours. Blueprint copies are priced from public contracts in Jita (the average of the cheapest five runs on offer); the T1 and Veles copies only exist as copies. A blueprint price that is not known is left out of the total and marked.</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% load shipyard_tags %}
+{# One stage tile of the Entropic page: stage (or None), tier, missing (why there is no tile). #}
+<div class="en-tile h-100">
+    {% if not stage %}
+    <div class="en-head"><span class="badge en-tier en-tier-{{ tier|lower }}">{{ tier }}</span></div>
+    <div class="shipyard-k small mt-2">{{ missing }}</div>
+    {% else %}
+    <div class="en-head">
+        <span class="badge en-tier en-tier-{{ stage.tier|lower }}">{{ stage.tier }}</span>
+        <img src="https://images.evetech.net/types/{{ stage.type_id }}/icon?size=64" width="40" height="40" class="rounded" alt="">
+        <div class="en-name">{{ stage.name }}</div>
+    </div>
+
+    <div class="en-figures">
+        <div><span class="shipyard-k small">Make</span><br><strong class="fs-5">{% if stage.total is not None %}{{ stage.total|isk:2 }}{% else %}–{% endif %}</strong></div>
+        <div><span class="shipyard-k small">Buy at Jita sell</span><br><strong class="fs-5">{{ stage.sell|isk:2 }}</strong></div>
+        <div class="en-verdict">
+            {% if stage.verdict.kind == 'build' %}<span class="badge text-bg-success" title="Making it costs {{ stage.verdict.pct|floatformat:1 }} % less than Jita's lowest sell"><i class="fas fa-industry fa-fw"></i> Make it: {{ stage.verdict.diff|isk:2 }} cheaper</span>
+            {% elif stage.verdict.kind == 'buy' %}<span class="badge text-bg-warning" title="Jita's lowest sell is {{ stage.verdict.pct|floatformat:1 }} % of its price below what making it costs"><i class="fas fa-cart-shopping fa-fw"></i> Buy it: {{ stage.verdict.diff|isk:2 }} cheaper</span>
+            {% else %}<span class="badge text-bg-secondary">No verdict: a price is missing</span>{% endif %}
+        </div>
+    </div>
+
+    <table class="table table-sm en-table mb-2">
+        <tbody>
+        {% if stage.input %}
+        <tr class="en-input">
+            <td>
+                <img src="https://images.evetech.net/types/{{ stage.input.type_id }}/icon?size=32" width="20" height="20" class="rounded me-1" alt="">{{ stage.input.name }}
+                <div class="small mt-1">
+                    <span class="{% if stage.input.use == 'built' %}text-success fw-semibold{% else %}shipyard-k{% endif %}">made {{ stage.input.built|isk:2 }}</span>
+                    <span class="shipyard-k">·</span>
+                    <span class="{% if stage.input.use == 'bought' %}text-success fw-semibold{% else %}shipyard-k{% endif %}">bought {{ stage.input.bought|isk:2 }}</span>
+                    {% if stage.input.use == 'built' %}<span class="badge text-bg-success ms-1">make it</span>{% elif stage.input.use == 'bought' %}<span class="badge text-bg-warning ms-1">buy it</span>{% endif %}
+                    {% if stage.input.saving %}<span class="shipyard-k">saves {{ stage.input.saving|isk:2 }}</span>{% endif %}
+                </div>
+            </td>
+            <td class="text-end shipyard-k">{{ stage.input.quantity|qty }}</td>
+            <td class="text-end">{{ stage.input.cost|isk:2 }}</td>
+        </tr>
+        {% endif %}
+        {% for line in stage.lines %}
+        <tr>
+            <td title="{{ line.unit_price|isk_full }} ISK each at Jita sell">{{ line.name }}</td>
+            <td class="text-end shipyard-k">{{ line.quantity|qty }}</td>
+            <td class="text-end">{% if line.cost is not None %}{{ line.cost|isk:2 }}{% else %}<span class="text-warning" title="No Jita sell price">no price</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        <tr>
+            <td title="System cost index, facility tax and SCC surcharge, per gun, as EVE Ref works it out for this facility">Job cost</td>
+            <td></td>
+            <td class="text-end">{{ stage.job|isk:2 }}</td>
+        </tr>
+        {% if stage.invention %}
+        <tr class="en-sub"><td colspan="3">{{ stage.blueprint.label }} <span class="shipyard-k">· one attempt gives {{ stage.invention.per_units|floatformat:2 }} guns on average</span></td></tr>
+        {% for line in stage.invention.lines %}
+        <tr>
+            <td class="ps-3" title="{{ line.unit_price|isk_full }} ISK each at Jita sell; {{ line.quantity|qty }} per attempt">{{ line.name }}</td>
+            <td></td>
+            <td class="text-end">{% if line.cost is not None %}{{ line.cost|isk:2 }}{% else %}<span class="text-warning">no price</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        <tr><td class="ps-3">Invention job</td><td></td><td class="text-end">{{ stage.invention.job|isk:2 }}</td></tr>
+        <tr>
+            <td class="ps-3" title="Every attempt uses up one run of a T1 blueprint copy">T1 blueprint copy, one run per attempt</td><td></td>
+            <td class="text-end">{% if stage.invention.t1_copy_known %}{{ stage.invention.t1_copy|isk:2 }}{% else %}<span class="text-warning" title="No public contract offers this copy right now; it is not in the total">not known</span>{% endif %}</td>
+        </tr>
+        {% else %}
+        <tr>
+            <td title="{% if stage.blueprint.known %}Public contracts in Jita: the average of the cheapest runs on offer ({{ stage.blueprint.contracts }} contracts, {{ stage.blueprint.runs_available }} runs){% else %}No public contract offers this copy right now{% endif %}">{{ stage.blueprint.label }}</td>
+            <td></td>
+            <td class="text-end">{% if stage.blueprint.known %}{{ stage.blueprint.per_unit|isk:2 }}{% else %}<span class="text-warning" title="No public contract offers this copy right now; it is not in the total">not known</span>{% endif %}</td>
+        </tr>
+        {% endif %}
+        </tbody>
+        <tfoot>
+        <tr class="en-total">
+            <td>Make, per gun</td><td></td>
+            <td class="text-end">{% if stage.total is not None %}{{ stage.total|isk:2 }}{% else %}–{% endif %}</td>
+        </tr>
+        </tfoot>
+    </table>
+
+    <div class="small shipyard-k">
+        Jita sell {{ stage.sell|isk:2 }} · Jita buy {{ stage.buy|isk:2 }}<br>
+        Sold at Jita sell after tax and broker fee: <span class="{{ stage.profit|profit_class }}">{% if stage.profit is None %}–{% elif stage.profit < 0 %}{{ stage.profit|isk:2|cut:"-" }} loss{% else %}{{ stage.profit|isk:2 }} profit{% if stage.margin is not None %} ({{ stage.margin|floatformat:0 }} %){% endif %}{% endif %}</span><br>
+        Per gun, from a job of {{ stage.batch }} run{{ stage.batch|pluralize }}{% if stage.tier == 'T2' %}, copy at ME {{ stage.me }}{% endif %}.
+    </div>
+    {% endif %}
+</div>

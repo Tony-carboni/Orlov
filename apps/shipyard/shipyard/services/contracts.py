@@ -23,7 +23,7 @@ from datetime import datetime, timedelta
 from django.utils import timezone
 
 from .. import app_settings
-from ..models import ContractPrice, Ship
+from ..models import BlueprintContractPrice, ContractPrice, Ship
 from .http import session
 
 logger = logging.getLogger(__name__)
@@ -253,6 +253,51 @@ def refresh(path: str | None = None) -> dict:
         except Exception as exc:  # noqa: BLE001
             logger.info("contract station names not resolved: %s", exc)
     return {"ships": len(ships), "priced": priced, "offers": offers_total, "snapshot_at": snapshot_at}
+
+
+def refresh_blueprints(blueprint_type_ids, path: str | None = None) -> dict:
+    """The same figure for blueprints that belong to no ship (0.45.0, the Entropic page): one BlueprintContractPrice
+    row per blueprint with at least one matching contract; a blueprint without any loses its row."""
+    wanted = {int(t) for t in blueprint_type_ids}
+    if not wanted:
+        return {"blueprints": 0, "priced": 0, "offers": 0}
+    own_file = path is None
+    path = path or download()
+    try:
+        quotes, snapshot_at = parse_snapshot(path, wanted)
+    finally:
+        if own_file:
+            try:
+                import os
+                os.unlink(path)
+            except OSError:
+                pass
+    snapshot_at = snapshot_at or timezone.now()
+    want = app_settings.SHIPYARD_CONTRACT_RUNS
+    factor = app_settings.SHIPYARD_CONTRACT_OUTLIER_FACTOR
+    priced, offers_total = 0, 0
+    for tid in wanted:
+        q = quotes.get(tid)
+        offers = q.offers if q else []
+        average, runs_used, offers_used = cheapest_runs_average(offers, want, factor)
+        if average is None:
+            BlueprintContractPrice.objects.filter(blueprint_type_id=tid).delete()
+            continue
+        cheapest = q.sorted()[:max(offers_used, 5)]
+        BlueprintContractPrice.objects.update_or_create(blueprint_type_id=tid, defaults={
+            "price_per_run": round(average, 2),
+            "lowest_per_run": round(cheapest[0].per_run, 2),
+            "runs_used": runs_used,
+            "offers_used": offers_used,
+            "contracts": len(offers),
+            "runs_available": sum(o.runs for o in offers),
+            "offers": [o.as_dict() for o in cheapest],
+            "snapshot_at": snapshot_at,
+            "fetched_at": timezone.now(),
+        })
+        priced += 1
+        offers_total += len(offers)
+    return {"blueprints": len(wanted), "priced": priced, "offers": offers_total, "snapshot_at": snapshot_at}
 
 
 def _issuer_names(ids) -> dict[int, str]:

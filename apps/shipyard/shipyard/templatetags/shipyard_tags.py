@@ -114,6 +114,20 @@ def num(value, digits=1):
 
 
 @register.filter
+def qty(value):
+    """A quantity per unit: whole numbers plain ('450'), fractions with up to two decimals ('6.3', '0.05'); None → '–'."""
+    if value is None:
+        return "–"
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return "–"
+    if abs(v - round(v)) < 1e-9:
+        return f"{int(round(v)):,}"
+    return f"{v:,.2f}".rstrip("0").rstrip(".")
+
+
+@register.filter
 def duration(seconds):
     try:
         s = int(seconds)
