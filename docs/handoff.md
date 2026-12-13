@@ -4,6 +4,29 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 
 ---
 
+## 2026-12-13 (16:10 UTC) — laptop session → any session
+
+**Runbook / topic:** Shipyard 0.46.0 and 0.46.1 (runbook 13 C): construction components on the dashboard as type Materials; before it a character update in auth.
+
+**Done.**
+- **Shipyard 0.46.1 is live** (commit 460cdcd pinned, after 0.46.0 at 40f660e the same hour; backups aa-db-2026-12-13-1553.sql.gz and aa-db-2026-12-13-1604.sql.gz, requirements.txt.pre-0.46.0 and .pre-0.46.1 in ~/backups; 199 tests; no migration; collectstatic; up -d and nginx, each twice). The dashboard lists the **Auto-Integrity Preservation Seal** and the **Life Support Backup Unit** as things to build, type **Materials**, hull **Component** (owner: "keep an eye on general profitability of building them vs buying them"). Rows are per blueprint run of 3 units, from a blueprint original at ME 10 / TE 20 that costs nothing per run; a badge says **build saves** or **buy saves** against Jita's lowest sell. Details in the release note in runbook 13 and in the plugin's README.
+- 0.46.1 corrected 0.46.0 before the owner saw it: build figures for these rows come from a 100-run job divided back to one run, because one run alone rounds the ME saving away.
+- First reading (Isikano Raitaru, 16:08 UTC, per run of 3): Seal 120.3 k to make against 153.1 k to buy; Life Support Backup Unit 212.8 k against 272.2 k. Both cheaper made.
+- **Minerva Wolfynx** (registered 13 December, owner: "she joined orlov today"): auth still held her NPC corporation; auth's own character update run for her alone at 13:17 UTC. Now Orlov Arms International, state Family Member, group corp_OARMI, Discord roles Family Member and corp_OARMI, nickname with the OARMI ticker.
+
+**Findings.**
+- Nobody in auth owns either component blueprint; the ME 10 / TE 20 on these rows is an assumption (a researched original). An unresearched original gives less: the detail page's simulation shows any ME.
+- The two items are added by a list in the code (constants.MATERIAL_TYPE_IDS) plus the loader command with --materials-only; another component is a line there and a release.
+
+**Owner by hand.** `/radio on` if the radio was playing (the bot restarted with the releases, last at 16:06 UTC). Still open: look at the Entropic tab and the proposals in the entries below.
+
+**Open.** As in the entries below.
+
+**Next.** Nothing pending on the server.
+
+
+---
+
 ## 2026-12-13 (12:15 UTC) — laptop session → any session
 
 **Runbook / topic:** Shipyard 0.45.1 (runbook 13 C): the reward against the 95 % price on the Projects page.
@@ -87,19 +110,3 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 **Open.** Everything of the 21 November entry (the mapper, the planned fleets rollout, the Fractured Skies check, the older items); the LP buy rate per corporation for the books if the owner confirms (24th Imperial Crusade at 1,000).
 
 **Next.** Whichever session the owner opens: nothing pending on the server.
-## 2026-12-05 (10:50 UTC) — laptop session → any session
-
-**Runbook / topic:** the bot (`deploy/orlovbot`) and auth groups: `/whops`, so the WH Operations leaders hand out that one role (owner's ask of 5 December, after the section itself; see the entry below).
-
-**Done.** New cog `deploy/orlovbot/cogs/whops.py` (`/whops add`, `/whops remove`, `/whops list`), registered in `orlovbot/auth_hooks.py`, copied to `~/aa-docker/orlovbot/`, bot restarted; Discord lists the command. Bern_Akiga and Logan_Grishnar are the group leaders of the auth group `WH Operations`; the command allows group leaders, the `Alliance Director` role and superusers. Detail and the tests are in the change log of `docs/design/membership.md` (2026-12-05).
-
-**Findings.**
-- Auth's models point at its own proxy classes of User and Group: pass ids (`group_leaders.add(user.pk)`, `request_actor_id=`), not instances from `get_user_model()`, or Django raises "'User' instance expected".
-- Auth's queued Discord sync can be minutes behind: every few hours `run_model_update` queues an `update_corp` per corporation (1,161 corporations in auth, about 940 waiting when looked at) and a member's `update_groups_for_user` waits behind what the workers already hold. The queue drained by itself within minutes. A command that should feel instant calls `DiscordUser.update_groups()` itself, as `/whops` does.
-- Two role changes within seconds trip auth's own Discord rate limiter (`DiscordRateLimitExhausted`); wait and retry once.
-
-**Owner by hand.** Tell Bern and Logan about `/whops add`, `/whops remove` and `/whops list`. `/radio on` if the radio was playing (the bot was restarted). Still open from the entry below: whether officers and CEOs get into `voice 3`, and allied CEOs into the member voice channels.
-
-**Open.** As in the entries below.
-
-**Next.** Nothing pending on the server.
