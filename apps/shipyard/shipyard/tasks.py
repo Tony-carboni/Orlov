@@ -64,8 +64,9 @@ def refresh_builds():
                     facility_tax_pct=float(fac.facility_tax),
                     me=me,
                     te=te,
+                    runs=ship.snapshot_runs,
                 )
-                data = everef.normalise_cost_block(block)
+                data = everef.normalise_cost_block(block, ship.snapshot_runs)
                 BuildSnapshot.objects.update_or_create(
                     ship=ship, facility=fac, me=me,
                     defaults={**data, "fetched_at": timezone.now()},

@@ -130,19 +130,21 @@ def normalise_invention_block(block: dict) -> dict:
     }
 
 
-def normalise_cost_block(block: dict) -> dict:
-    """Pick the fields we store from a cost block."""
+def normalise_cost_block(block: dict, runs: int = 1) -> dict:
+    """Pick the fields we store from a cost block, per run: a block asked for `runs` runs is divided back to one
+    (quantities then carry fractions: 357 of an input over 100 runs is 3.57 a run)."""
+    runs = max(1, int(runs or 1))
     materials = []
     for type_id, m in (block.get("materials") or {}).items():
-        materials.append({"type_id": int(type_id), "quantity": float(m.get("quantity") or 0)})
+        materials.append({"type_id": int(type_id), "quantity": float(m.get("quantity") or 0) / runs})
     materials.sort(key=lambda x: -x["quantity"])
     return {
         "materials": materials,
-        "estimated_item_value": float(block.get("estimated_item_value") or 0),
-        "job_cost": float(block.get("total_job_cost") or 0),
-        "system_cost_isk": float(block.get("system_cost_index") or 0),
-        "scc_surcharge": float(block.get("scc_surcharge") or 0),
-        "facility_tax_isk": float(block.get("facility_tax") or 0),
+        "estimated_item_value": float(block.get("estimated_item_value") or 0) / runs,
+        "job_cost": float(block.get("total_job_cost") or 0) / runs,
+        "system_cost_isk": float(block.get("system_cost_index") or 0) / runs,
+        "scc_surcharge": float(block.get("scc_surcharge") or 0) / runs,
+        "facility_tax_isk": float(block.get("facility_tax") or 0) / runs,
         "time_seconds": parse_duration(block.get("time_per_run") or block.get("time") or ""),
-        "materials_volume": float(block.get("materials_volume") or 0),
+        "materials_volume": float(block.get("materials_volume") or 0) / runs,
     }

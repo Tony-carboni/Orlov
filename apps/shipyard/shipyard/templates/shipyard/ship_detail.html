@@ -12,7 +12,7 @@
         <h4 class="mb-0">{{ ship.name }}</h4>
         <div class="small text-muted">
             <span class="badge shipyard-cat shipyard-cat-{{ ship.category|lower }}">{{ ship.category }}</span>
-            {{ ship.hull_size }} · {{ ship.faction_name|default:"–" }} · type {{ ship.type_id }} · blueprint {{ ship.blueprint_type_id }}{% if ship.units_per_run > 1 %} · <strong>figures per blueprint run of {{ ship.units_per_run }} units</strong>{% endif %}
+            {{ ship.hull_size }} · {{ ship.faction_name|default:"–" }} · type {{ ship.type_id }} · blueprint {{ ship.blueprint_type_id }}{% if ship.units_per_run > 1 %} · <strong>figures per blueprint run of {{ ship.units_per_run }} units</strong>{% endif %}{% if ship.snapshot_runs > 1 %}, taken from a job of {{ ship.snapshot_runs }} runs (so a quantity can be a fraction){% endif %}
         </div>
     </div>
 </div>
@@ -102,7 +102,7 @@
                     {% for m in econ.materials %}
                         <tr data-type-id="{{ m.type_id }}">
                             <td><img src="https://images.evetech.net/types/{{ m.type_id }}/icon?size=32" width="20" height="20" class="me-1" alt="">{{ m.name }}</td>
-                            <td class="text-end">{{ m.quantity|num:0 }}</td>
+                            <td class="text-end">{{ m.quantity|qty }}</td>
                             <td class="text-end">{% if m.unit_price is None %}<span class="text-warning">no price</span>{% else %}{{ m.unit_price|isk_full }}{% endif %}</td>
                             <td class="text-end">{{ m.cost|isk:2 }}</td>
                             <td class="text-end">{{ m.total_volume|num:0 }}</td>

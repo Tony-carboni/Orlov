@@ -80,6 +80,9 @@ OWN_BPO_CATEGORIES = (CAT_FUEL, CAT_MATERIALS)  # built from a blueprint origina
 # Materials (owner, 2026-12-13: "add auto-integrity seals and life support units to the dashboard page as things to
 # build. List them as materials for type"): the types listed here, each with the units a run gives from EVE Ref.
 MATERIALS_HULL = "Component"
+# A run of a component takes a handful of each input, so one run alone rounds the ME saving away (4 stays 4 at ME 10,
+# where a hundred runs take 357). Their figures come from a job of this many runs, divided back to one run (0.46.1).
+SNAPSHOT_RUNS = {CAT_MATERIALS: 100}
 MATERIAL_TYPE_IDS = (
     57478,  # Auto-Integrity Preservation Seal
     57486,  # Life Support Backup Unit

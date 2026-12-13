@@ -245,6 +245,16 @@ class EverefParsingTests(SimpleTestCase):
         self.assertEqual(d["materials"][0], {"type_id": 35, "quantity": 20.0})
         self.assertEqual(d["job_cost"], 7.0)
         self.assertEqual(d["time_seconds"], 3600)
+        # 0.46.1: a block asked for a hundred runs comes back per run (EVE Ref's own answer for the Auto-Integrity Preservation Seal at ME 10)
+        block = {"materials": {"2312": {"quantity": 357.0}, "2463": {"quantity": 357.0}, "57457": {"quantity": 891.0}}, "estimated_item_value": 7_977_638,
+                 "total_job_cost": 621_139, "system_cost_index": 303_150, "scc_surcharge": 319_106, "facility_tax": 7_978,
+                 "time": "PT23H7M12S", "time_per_run": "PT13M52.32S", "materials_volume": 624.6}
+        d = everef.normalise_cost_block(block, 100)
+        self.assertEqual([(m["type_id"], m["quantity"]) for m in d["materials"]], [(57457, 8.91), (2312, 3.57), (2463, 3.57)])
+        self.assertAlmostEqual(d["job_cost"], 6_211.39)
+        self.assertAlmostEqual(d["materials_volume"], 6.246)
+        self.assertEqual(d["time_seconds"], 832)  # already per run
+        self.assertEqual((Ship(category="Materials").snapshot_runs, Ship(category="Base").snapshot_runs, Ship(category="Fuel").snapshot_runs), (100, 1, 1))
 
 
 class TemplateTagTests(SimpleTestCase):

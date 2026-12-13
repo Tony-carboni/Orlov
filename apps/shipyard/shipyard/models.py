@@ -127,6 +127,11 @@ class Ship(models.Model):
     def default_me_te(self) -> tuple[int, int]:
         """ME/TE the dashboard assumes without a member's own blueprint (constants.RESEARCHED_ME_TE)."""
         return constants.RESEARCHED_ME_TE.get(self.category, (0, 0))
+
+    @property
+    def snapshot_runs(self) -> int:
+        """Runs of the job the build figures are read from before they are divided back to one run (100 for Materials)."""
+        return constants.SNAPSHOT_RUNS.get(self.category, 1)
     volume = models.FloatField(default=0, help_text="Packaged volume m³")
     is_active = models.BooleanField(default=True, help_text="Shown on the dashboard")
     updated_at = models.DateTimeField(auto_now=True)

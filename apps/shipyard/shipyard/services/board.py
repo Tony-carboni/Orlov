@@ -252,9 +252,9 @@ def simulate_build(ship: Ship, facility: Facility, *, me=0, te=0, settings=None)
             structure_type_id=facility.structure_type_id or None,
             rig_type_ids=facility.rig_type_ids,
             facility_tax_pct=float(facility.facility_tax),
-            me=me, te=te, skills=skills,
+            me=me, te=te, skills=skills, runs=ship.snapshot_runs,
         )
-        data = everef.normalise_cost_block(block)
+        data = everef.normalise_cost_block(block, ship.snapshot_runs)
         cache.set(key, data, app_settings.SHIPYARD_SIM_CACHE_SECONDS)
     return data
 

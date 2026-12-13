@@ -242,6 +242,19 @@ class BoardTests(TestCase):
         self.assertLess(rows["Life Support Backup Unit"].build_saving, 0)                        # here buying is cheaper
         self.assertIsNone(pricing.ShipEconomics(sell_price=None).build_saving)
         self.assertNotIn(57478, business.catalog())  # Finance counts what it counted before
+        # 0.46.1: the build figures are asked for a hundred runs and divided back, here and in the six-hourly refresh
+        from .. import tasks
+        answer = {"materials": {"34": {"quantity": 357.0}}, "total_job_cost": 600_000, "time_per_run": "PT13M52S"}
+        with mock.patch.object(board.everef, "manufacturing_cost", return_value=answer) as cost:
+            d = board.simulate_build(seal, self.fac, me=7, te=14)
+        self.assertEqual((cost.call_args.kwargs["runs"], d["materials"], d["job_cost"]), (100, [{"type_id": 34, "quantity": 3.57}], 6_000.0))
+        with mock.patch.object(tasks.everef, "manufacturing_cost", return_value=answer) as cost, mock.patch.object(tasks, "polite_pause"), \
+                mock.patch.object(tasks, "refresh_entropic_builds"), mock.patch.object(tasks, "_ensure_material_names"):
+            tasks.refresh_builds()
+        self.assertEqual({c.args[0]: c.kwargs["runs"] for c in cost.call_args_list}, {57478: 100, 57486: 100, self.ship.type_id: 1})
+        self.assertEqual(BuildSnapshot.objects.get(ship=seal, facility=self.fac, me=10).materials, [{"type_id": 34, "quantity": 3.57}])
+        for ship, tritanium in ((seal, 20), (unit, 60)):  # back to the figures above for the page
+            BuildSnapshot.objects.filter(ship=ship).update(materials=[{"type_id": 34, "quantity": tritanium}], job_cost=100_000)
         self.user.user_permissions.add(Permission.objects.get(codename="basic_access", content_type__app_label="shipyard"))
         client = Client()
         client.force_login(self.user)
@@ -252,6 +265,7 @@ class BoardTests(TestCase):
                      'id="filter-cat-materials"', 'id="filter-hull-component"', "<strong>Materials:</strong>"):
             self.assertIn(text, html)
         self.assertIn("figures per blueprint run of 3 units", detail)
+        self.assertIn("taken from a job of 100 runs", detail)
 
     def test_settings_defaults(self):
         s = board.get_user_settings(self.user)

@@ -16,7 +16,7 @@
         return v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
     function fmtPct(v) { return (v === null || v === undefined) ? "–" : (v * 100).toFixed(1) + " %"; }
-    function fmtNum(v) { return Math.round(v).toLocaleString("en-US"); }
+    function fmtNum(v) { return (Math.round(v * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
     function fmtDuration(s) {
         if (!s) { return "–"; }
         var d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
@@ -36,7 +36,7 @@
     var bomCaption = document.getElementById("bom-caption");
     var lastMaterials = [];
     document.querySelectorAll("#bom-table tbody tr[data-type-id]").forEach(function (tr) {
-        lastMaterials.push({ name: tr.children[0].textContent.trim(), quantity: parseInt(tr.children[1].textContent.replace(/,/g, ""), 10) });
+        lastMaterials.push({ name: tr.children[0].textContent.trim(), quantity: parseFloat(tr.children[1].textContent.replace(/,/g, "")) });
     });
 
     me.addEventListener("input", function () { meVal.textContent = me.value; });
