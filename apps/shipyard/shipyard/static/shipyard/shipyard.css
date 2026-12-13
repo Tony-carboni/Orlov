@@ -77,6 +77,7 @@
 .shipyard-cat-edencom { background: #17a2b8; }
 .shipyard-cat-ore { background: #b8860b; }
 .shipyard-cat-other { background: #495057; }
+.shipyard-cat-materials { background: #2e8b57; }
 .shipyard-kind { font-weight: 500; text-transform: capitalize; }
 .shipyard-kind-ore { background: #6c757d; }
 .shipyard-kind-ice { background: #0dcaf0; color: #0b1e2d; }

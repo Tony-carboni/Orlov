@@ -103,6 +103,18 @@ class ShipEconomics:
         return self.material_cost + self.job_cost + self.bpc_cost + self.tag_cost + self.sales_tax + self.broker_fee
 
     @property
+    def build_cost(self) -> float:
+        """What making it costs before any selling: materials, job, blueprint and tags (no sales tax, no broker fee)."""
+        return self.material_cost + self.job_cost + self.bpc_cost + self.tag_cost
+
+    @property
+    def build_saving(self) -> float | None:
+        """Buying it at the market's lowest sell minus making it: positive = making is cheaper (the Materials rows)."""
+        if self.sell_price is None or self.missing_prices or not self.materials:
+            return None
+        return self.sell_price - self.build_cost
+
+    @property
     def net_profit(self) -> float | None:
         if self.sell_price is None:
             return None

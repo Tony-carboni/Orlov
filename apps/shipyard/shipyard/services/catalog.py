@@ -83,6 +83,49 @@ def classify_fuel(type_data: dict) -> dict | None:
     }
 
 
+def classify_material(type_data: dict, blueprint_data: dict | None = None) -> dict | None:
+    """Ship fields for a construction component on the dashboard (type Materials); units per run from its blueprint."""
+    if not type_data.get("published"):
+        return None
+    blueprints = type_data.get("produced_by_blueprints") or {}
+    manufacturing = [int(k) for k, v in blueprints.items() if (v or {}).get("blueprint_activity") == "manufacturing"]
+    if not manufacturing:
+        return None
+    type_id = int(type_data["type_id"])
+    products = (((blueprint_data or {}).get("activities") or {}).get("manufacturing") or {}).get("products") or {}
+    units = int((products.get(str(type_id)) or {}).get("quantity") or 1)
+    return {
+        "type_id": type_id,
+        "name": everef.type_name(type_data),
+        "group_id": int(type_data.get("group_id") or 0),
+        "hull_size": constants.MATERIALS_HULL,
+        "category": constants.CAT_MATERIALS,
+        "faction_id": None,
+        "faction_name": "",
+        "meta_group_id": None,
+        "blueprint_type_id": min(manufacturing),
+        "units_per_run": max(1, units),
+        "volume": float(type_data.get("packaged_volume") or type_data.get("volume") or 0),
+        "default_active": True,
+    }
+
+
+def iter_materials():
+    """Yield the construction components listed in constants.MATERIAL_TYPE_IDS."""
+    for type_id in constants.MATERIAL_TYPE_IDS:
+        try:
+            data = everef.get_type(type_id)
+            made_by = [int(k) for k, v in (data.get("produced_by_blueprints") or {}).items() if (v or {}).get("blueprint_activity") == "manufacturing"]
+            blueprint = everef.get_blueprint(min(made_by)) if made_by else None
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("EVE Ref type %s failed: %s", type_id, exc)
+            continue
+        row = classify_material(data, blueprint)
+        if row:
+            yield row
+        polite_pause()
+
+
 def iter_fuel():
     """Yield the fuel blocks (group 1136)."""
     group = everef.get_group(constants.FUEL_GROUP_ID)
@@ -99,8 +142,9 @@ def iter_fuel():
 
 
 def iter_catalog():
-    """Yield classified ship dicts for every type in the hull groups, then the fuel blocks."""
+    """Yield the fuel blocks, the materials, then classified ship dicts for every type in the hull groups."""
     yield from iter_fuel()
+    yield from iter_materials()
     for group_id in constants.HULL_GROUPS:
         group = everef.get_group(group_id)
         for type_id in group.get("type_ids") or []:

@@ -7,7 +7,8 @@ from ..models import (
     BuildSnapshot, Facility, MarketLocation, MaterialType, MemberBlueprintPrice, PriceSnapshot, Ship, ShipConfig,
     ShipMarketStats,
 )
-from ..services import board
+from .. import constants
+from ..services import board, pricing
 
 
 class BoardTests(TestCase):
@@ -215,6 +216,42 @@ class BoardTests(TestCase):
         self.assertEqual(e.bpc_source, "free")                   # own BPO
         self.assertAlmostEqual(e.net_profit, 800_000 - 10 * 818_135.38 - 1000, delta=1)
         self.assertAlmostEqual(board.ship_detail(fuel, s)["econ"].sell_price, 800_000)
+
+    def test_materials_rows_on_the_dashboard_make_against_buy(self):
+        """0.46.0 (owner): construction components as things to build, type Materials, per run of 3, with making against buying."""
+        from django.contrib.auth.models import Permission
+        from django.test import Client, override_settings
+        from ..services import business
+        seal = Ship.objects.create(type_id=57478, name="Auto-Integrity Preservation Seal", group_id=334, hull_size="Component",
+                                   category="Materials", blueprint_type_id=57515, units_per_run=3, volume=16)
+        unit = Ship.objects.create(type_id=57486, name="Life Support Backup Unit", group_id=334, hull_size="Component",
+                                   category="Materials", blueprint_type_id=57523, units_per_run=3, volume=45)
+        self.assertEqual((seal.default_me_te, constants.bpc_policy("Materials", "Component", seal.name)), ((10, 20), "free"))
+        for ship, tritanium in ((seal, 20), (unit, 60)):  # Tritanium is 818,135.38 in this fixture
+            BuildSnapshot.objects.create(ship=ship, facility=self.fac, me=10, materials=[{"type_id": 34, "quantity": tritanium}], job_cost=100_000, time_seconds=1440)
+            PriceSnapshot.objects.create(type_id=ship.type_id, location=self.market, sell_min=10_000_000, sell_volume=5_000)
+        s = board.get_user_settings(self.user)
+        s.manual_sales_tax = 0
+        s.manual_broker_fee = 0
+        s.save()
+        rows = {r.ship.name: r.econ for r in board.dashboard_rows(s, exclude=["Fuel"])}
+        e = rows["Auto-Integrity Preservation Seal"]
+        self.assertEqual((e.sell_price, e.bpc_source, e.bpc_cost), (30_000_000, "free", 0))   # three units a run, the original costs nothing per run
+        self.assertAlmostEqual(e.build_cost, 20 * 818_135.38 + 100_000, delta=1)
+        self.assertAlmostEqual(e.build_saving, 30_000_000 - 20 * 818_135.38 - 100_000, delta=1)  # making three is cheaper than buying three
+        self.assertLess(rows["Life Support Backup Unit"].build_saving, 0)                        # here buying is cheaper
+        self.assertIsNone(pricing.ShipEconomics(sell_price=None).build_saving)
+        self.assertNotIn(57478, business.catalog())  # Finance counts what it counted before
+        self.user.user_permissions.add(Permission.objects.get(codename="basic_access", content_type__app_label="shipyard"))
+        client = Client()
+        client.force_login(self.user)
+        with override_settings(SHIPYARD_STANDALONE_HOST=""), mock.patch("shipyard.services.characters.ensure_fresh", return_value=None):
+            html = client.get("/shipyard/").content.decode()
+            detail = client.get("/shipyard/ship/57478/").content.decode()
+        for text in ('shipyard-cat-materials">Materials</span>', "run of 3", "build saves 13.54 M", "buy saves 19.19 M", "own BPO",
+                     'id="filter-cat-materials"', 'id="filter-hull-component"', "<strong>Materials:</strong>"):
+            self.assertIn(text, html)
+        self.assertIn("figures per blueprint run of 3 units", detail)
 
     def test_settings_defaults(self):
         s = board.get_user_settings(self.user)

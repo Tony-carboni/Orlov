@@ -12,7 +12,7 @@
         <h4 class="mb-0">{{ ship.name }}</h4>
         <div class="small text-muted">
             <span class="badge shipyard-cat shipyard-cat-{{ ship.category|lower }}">{{ ship.category }}</span>
-            {{ ship.hull_size }} · {{ ship.faction_name|default:"–" }} · type {{ ship.type_id }} · blueprint {{ ship.blueprint_type_id }}
+            {{ ship.hull_size }} · {{ ship.faction_name|default:"–" }} · type {{ ship.type_id }} · blueprint {{ ship.blueprint_type_id }}{% if ship.units_per_run > 1 %} · <strong>figures per blueprint run of {{ ship.units_per_run }} units</strong>{% endif %}
         </div>
     </div>
 </div>

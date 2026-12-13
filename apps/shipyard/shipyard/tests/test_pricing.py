@@ -1,3 +1,5 @@
+from unittest import mock
+
 from django.test import SimpleTestCase, TestCase
 
 from .. import app_settings, constants
@@ -208,6 +210,25 @@ class CatalogTests(SimpleTestCase):
         self.assertFalse(row["default_active"])
         row = catalog.classify(self._t(name={"en": "Apocalypse Imperial Issue"}, meta_group_id=4, faction_id=500003))
         self.assertFalse(row["default_active"])
+
+    def test_materials(self):
+        """0.46.0: a construction component for the dashboard, the units of a run from its blueprint."""
+        seal = self._t(type_id=57478, name={"en": "Auto-Integrity Preservation Seal"}, group_id=334, meta_group_id=None, faction_id=None, packaged_volume=16.0,
+                       produced_by_blueprints={"57515": {"blueprint_type_id": 57515, "blueprint_activity": "manufacturing"}})
+        blueprint = {"activities": {"manufacturing": {"products": {"57478": {"quantity": 3, "type_id": 57478}}, "time": 1800}}}
+        row = catalog.classify_material(seal, blueprint)
+        self.assertEqual((row["category"], row["hull_size"], row["units_per_run"], row["blueprint_type_id"], row["group_id"], row["volume"], row["default_active"]),
+                         ("Materials", "Component", 3, 57515, 334, 16.0, True))
+        self.assertEqual(catalog.classify_material(seal)["units_per_run"], 1)
+        self.assertIsNone(catalog.classify_material({**seal, "produced_by_blueprints": {}}))
+        self.assertIsNone(catalog.classify(seal))  # no hull: the ship classifier leaves it alone
+        self.assertEqual(constants.MATERIAL_TYPE_IDS, (57478, 57486))
+        self.assertEqual(constants.CATEGORY_ORDER[-1], "Materials")
+        with mock.patch.object(catalog.everef, "get_type", return_value=seal), mock.patch.object(catalog.everef, "get_blueprint", return_value=blueprint) as bp, \
+                mock.patch.object(catalog, "polite_pause"):
+            rows = list(catalog.iter_materials())
+        self.assertEqual([(r["name"], r["units_per_run"]) for r in rows], [("Auto-Integrity Preservation Seal", 3)] * 2)
+        bp.assert_called_with(57515)
 
 
 class EverefParsingTests(SimpleTestCase):

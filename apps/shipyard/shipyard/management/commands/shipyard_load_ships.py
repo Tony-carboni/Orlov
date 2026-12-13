@@ -12,13 +12,15 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--no-seed", action="store_true", help="Skip seeding facility/market/LP defaults")
+        parser.add_argument("--materials-only", action="store_true", help="Only the construction components of type Materials (two EVE Ref calls each), no seeding")
 
     def handle(self, *args, **options):
-        if not options["no_seed"]:
+        materials_only = options.get("materials_only")
+        if not options["no_seed"] and not materials_only:
             self.seed()
         created, updated = 0, 0
         seen = set()
-        for row in catalog.iter_catalog():
+        for row in (catalog.iter_materials() if materials_only else catalog.iter_catalog()):
             default_active = row.pop("default_active")
             seen.add(row["type_id"])
             ship, was_created = Ship.objects.get_or_create(

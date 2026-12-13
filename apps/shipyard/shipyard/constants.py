@@ -12,7 +12,7 @@ HULL_GROUPS = {
     28: "Industrial",       # Haulers incl. Noctis
     941: "Industrial",      # Industrial Command Ships: Porpoise (Orca inactive by default)
 }
-HULL_ORDER = ["Frigate", "Destroyer", "Cruiser", "Battlecruiser", "Battleship", "Barge", "Industrial"]
+HULL_ORDER = ["Frigate", "Destroyer", "Cruiser", "Battlecruiser", "Battleship", "Barge", "Industrial", "Component"]
 
 # --- Factions -----------------------------------------------------------------
 EMPIRE_FACTIONS = {
@@ -73,7 +73,17 @@ CAT_EDENCOM = "Edencom"
 CAT_ORE = "ORE"
 CAT_OTHER = "Other"
 CAT_FUEL = "Fuel"  # fuel blocks: their own tab, not on the ship dashboard
-CATEGORY_ORDER = [CAT_BASE, CAT_NAVY, CAT_PIRATE, CAT_TRIG, CAT_EDENCOM, CAT_ORE, CAT_OTHER]
+CAT_MATERIALS = "Materials"  # construction components on the ship dashboard, to watch building against buying (0.46.0)
+CATEGORY_ORDER = [CAT_BASE, CAT_NAVY, CAT_PIRATE, CAT_TRIG, CAT_EDENCOM, CAT_ORE, CAT_OTHER, CAT_MATERIALS]
+OWN_BPO_CATEGORIES = (CAT_FUEL, CAT_MATERIALS)  # built from a blueprint original: no blueprint cost per run
+
+# Materials (owner, 2026-12-13: "add auto-integrity seals and life support units to the dashboard page as things to
+# build. List them as materials for type"): the types listed here, each with the units a run gives from EVE Ref.
+MATERIALS_HULL = "Component"
+MATERIAL_TYPE_IDS = (
+    57478,  # Auto-Integrity Preservation Seal
+    57486,  # Life Support Backup Unit
+)
 
 # Fuel blocks (owner, 2026-10-09): built from the corp's own BPOs, 40 blocks per run
 FUEL_GROUP_ID = 1136
@@ -81,7 +91,7 @@ FUEL_UNITS_PER_RUN = 40
 
 # Researched corp BPOs (owner, 2026-10-09): base hulls and fuel blocks are priced at ME 10 / TE 20;
 # everything else at ME 0 unless the member owns a blueprint for it.
-RESEARCHED_ME_TE = {CAT_BASE: (10, 20), CAT_FUEL: (10, 20)}
+RESEARCHED_ME_TE = {CAT_BASE: (10, 20), CAT_FUEL: (10, 20), CAT_MATERIALS: (10, 20)}  # materials: a researched original
 
 # --- Blueprint policy (owner's decision 2026-10-07): who provides the blueprint ----
 # free:   the corp hands the copy out for nothing (T1 hulls, BPOs are cheap and owned).
@@ -99,6 +109,7 @@ BPC_POLICY = {
     CAT_ORE: BPC_MANUAL,
     CAT_OTHER: BPC_MANUAL,
     CAT_FUEL: BPC_FREE,  # own BPO
+    CAT_MATERIALS: BPC_FREE,  # a blueprint original from the NPC market: no cost per run
 }
 # Exceptions by hull: base battleships are not newbro ships; by then members source
 # their own blueprints on the Jita market (owner's decision 2026-10-07).

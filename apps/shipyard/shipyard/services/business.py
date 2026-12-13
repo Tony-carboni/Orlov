@@ -77,7 +77,8 @@ def ma_freshness(character) -> dict:
 def catalog() -> dict:
     """{type_id: {name, category, hull, units_per_run}} for every ship and fuel block we know."""
     out = {}
-    for s in Ship.objects.select_related("config", "config__lp_faction"):
+    # the dashboard's Materials rows are no ships: Finance keeps counting what it counted before 0.46.0
+    for s in Ship.objects.exclude(category=constants.CAT_MATERIALS).select_related("config", "config__lp_faction"):
         c = getattr(s, "config", None)
         lp = c is not None and c.has_lp_offer
         out[s.type_id] = {

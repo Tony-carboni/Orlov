@@ -19,6 +19,10 @@ def get_group(group_id: int) -> dict:
     return get_json(f"{REF_BASE}/groups/{int(group_id)}")
 
 
+def get_blueprint(blueprint_type_id: int) -> dict:
+    return get_json(f"{REF_BASE}/blueprints/{int(blueprint_type_id)}")
+
+
 def get_category(category_id: int) -> dict:
     return get_json(f"{REF_BASE}/categories/{int(category_id)}")
 
