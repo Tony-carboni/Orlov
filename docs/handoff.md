@@ -4,6 +4,25 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 
 ---
 
+## 2026-12-13 (12:15 UTC) — laptop session → any session
+
+**Runbook / topic:** Shipyard 0.45.1 (runbook 13 C): the reward against the 95 % price on the Projects page.
+
+**Done.**
+- **Shipyard 0.45.1 is live** (commit 897dfbe pinned; backup aa-db-2026-12-13-1211.sql.gz and requirements.txt.pre-0.45.1 in ~/backups; 197 tests; no migration, no static files; up -d, nginx). The running projects on the Projects page carry a column **Reward vs 95 %** right after "95 % of minerals": the reward per unit as a percentage of that price (owner: "if the 95% price is 100, and the contract is paying 90, list it as 90%"). Release note in runbook 13, a paragraph in the plugin's README.
+- Live check as the owner (12:14 UTC): 25 of 26 running projects have a figure, from 74.5 % (Compressed Omber II-Grade) to 103.2 % (Compressed Scordite III-Grade); the one without is no ore.
+
+**Findings.** None.
+
+**Owner by hand.** `/radio on` if the radio was playing (the bot restarted with the release, 12:13 UTC). Still open: look at the Entropic tab (entry below) and the proposals in the entries below.
+
+**Open.** As in the entries below.
+
+**Next.** Nothing pending on the server.
+
+
+---
+
 ## 2026-12-12 (13:40 UTC) — laptop session → any session
 
 **Runbook / topic:** Shipyard 0.45.0 (runbook 13 C): the Entropic page; before it the same day two read-only answers on drone mutaplasmids.
@@ -80,26 +99,6 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 - Two role changes within seconds trip auth's own Discord rate limiter (`DiscordRateLimitExhausted`); wait and retry once.
 
 **Owner by hand.** Tell Bern and Logan about `/whops add`, `/whops remove` and `/whops list`. `/radio on` if the radio was playing (the bot was restarted). Still open from the entry below: whether officers and CEOs get into `voice 3`, and allied CEOs into the member voice channels.
-
-**Open.** As in the entries below.
-
-**Next.** Nothing pending on the server.
-
-
----
-
-## 2026-12-05 (10:45 UTC) — laptop session → any session
-
-**Runbook / topic:** Discord and auth groups (`docs/design/membership.md`): the WH Operations section, and voice-move rights for officers, CEOs and directors (owner's asks of 5 December).
-
-**Done.** (1) WH Operations: Discord role, auth group (hidden, internal, Family Member only, manual), private category with `#wh-operations` and `voice - WH Operations`, visible to the role and to Corp and Alliance Directors; Bern_Akiga and Logan_Grishnar added and synced. Script: `deploy/discord-admin/wh_operations_section.py`; ids and overwrites are in the change log of `docs/design/membership.md` (2026-12-05). (2) Voice moves: read-only check with `deploy/discord-admin/voice_move_rights.py`; the four roles already hold Move Members server-wide and it works in every voice channel a holder can join. Nothing was changed.
-
-**Findings.**
-- The first run of the WH script stopped after creating the role (auth's `guild_roles` returns Role objects, not dicts); fixed in the script, the second run made the rest. One role named WH Operations exists.
-- To add someone to WH Operations: auth admin → Groups → WH Operations, or a session does it. Never by hand in Discord: the sync removes a role auth does not know about.
-- Voice-move gaps that are really access questions, left for the owner: an allied CEO with the Family Friend state cannot join `voice - Mining` and `voice - PVP` and does not see `voice-4`; officers and CEOs do not see `voice 3` (Alliance Leadership) or the WH Operations voice channel.
-
-**Owner by hand.** Decide whether officers and CEOs should get into `voice 3`, and allied CEOs into the member voice channels; a session then runs the script with `DRY_RUN = False`.
 
 **Open.** As in the entries below.
 
