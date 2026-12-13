@@ -171,6 +171,12 @@ def reward_vs_minerals(reward, full):
     return 100.0 * reward / full if reward and full else None
 
 
+def reward_vs_share(reward, full):
+    """A project's reward per unit as a percentage of the corporation's 95 % of the mineral value, or None
+    (0.45.1, owner, 2026-12-13: "if the 95% price is 100, and the contract is paying 90, list it as 90%")."""
+    return reward_vs_minerals(reward, full * ORE_SHARE if full else None)
+
+
 def ore_prices() -> dict:
     """{groups: [{title, rows: [{type_id, name, buy, fixed, family, grade, minerals, minerals_share}]}], market, fetched_at}:
     buy_pct() of Jita's best buy per unit, the ice at the fixed rate; minerals = one unit's mineral output value, in full and at the corporation's share."""
@@ -211,9 +217,9 @@ def flag_of(project) -> str:
 
 def project_rows(cid=None) -> dict:
     """{running: [...], sections: [...], counts: {running, nearly, full, price}};
-    a row = {project, item, pct, flag, left, price_pct, price_flag, family, grade, minerals, minerals_share, minerals_pct}
+    a row = {project, item, pct, flag, left, price_pct, price_flag, family, grade, minerals, minerals_share, minerals_pct, share_pct}
     (minerals = one unit's mineral output value, minerals_share the corporation's 95 % of it, minerals_pct the reward as a
-    percentage of the full value; None for an item that is no ore).
+    percentage of the full value, share_pct the reward as a percentage of the 95 %; None for an item that is no ore).
 
     running: the active projects, fullest first; a project whose deliveries reach the target stays listed with the flag
     'done' (shown as Full) until EVE closes it, then it leaves the page (owner, 2026-11-25: no completed section)."""
@@ -232,7 +238,8 @@ def project_rows(cid=None) -> dict:
         price_pct, price_flag = price_check(p.reward_per_contribution, None if tid in ice_ids else buys.get(tid))
         running.append({"project": p, "item": _item_name(p, names), "pct": min(100.0, p.progress_pct), "flag": flag_of(p),
                         "left": max(0, p.progress_desired - p.progress_current), "price_pct": price_pct, "price_flag": price_flag,
-                        **minerals(tid, values), "minerals_pct": reward_vs_minerals(p.reward_per_contribution, values.get(tid))})
+                        **minerals(tid, values), "minerals_pct": reward_vs_minerals(p.reward_per_contribution, values.get(tid)),
+                        "share_pct": reward_vs_share(p.reward_per_contribution, values.get(tid))})
     running.sort(key=lambda r: (-r["pct"], r["project"].name.lower()))
     return {"running": running, "sections": family_sections(running),
             "counts": {"running": len(running), "nearly": sum(1 for r in running if r["flag"] == "nearly"),

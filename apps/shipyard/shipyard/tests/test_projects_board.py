@@ -113,7 +113,10 @@ class ProjectsBoardTests(TestCase):
         self.assertAlmostEqual(rows["Veldspar"]["minerals"], full)
         self.assertAlmostEqual(rows["Veldspar"]["minerals_share"], full * 0.95)
         self.assertAlmostEqual(rows["Veldspar"]["minerals_pct"], 100 * 1_000 / full)
-        self.assertEqual((rows["Bitumens"]["minerals"], rows["Bitumens"]["minerals_share"], rows["Bitumens"]["minerals_pct"]), (None, None, None))  # no ore row, no figure
+        self.assertAlmostEqual(rows["Veldspar"]["share_pct"], 100 * 1_000 / (full * 0.95))  # 0.45.1: the reward against the 95 % price
+        self.assertAlmostEqual(projectsboard.reward_vs_share(90, 100 / 0.95), 90.0)  # the owner's example: the 95 % price is 100, the project pays 90
+        self.assertIsNone(projectsboard.reward_vs_share(90, None))
+        self.assertEqual((rows["Bitumens"]["minerals"], rows["Bitumens"]["minerals_share"], rows["Bitumens"]["minerals_pct"], rows["Bitumens"]["share_pct"]), (None, None, None, None))  # no ore row, no figure
         by_name = {r["name"]: r for g in projectsboard.ore_prices()["groups"] for r in g["rows"]}
         self.assertAlmostEqual(by_name["Compressed Veldspar"]["minerals"], full)
         self.assertAlmostEqual(by_name["Compressed Veldspar"]["minerals_share"], full * 0.95)
@@ -142,6 +145,7 @@ class ProjectsBoardTests(TestCase):
         self.assertIn("Remake, pays too much", html)
         self.assertIn("95 % of minerals", html)
         self.assertIn("100 % of minerals", html)
+        self.assertIn("Reward vs 95 %</th>", html)
         self.assertIn('href="/shipyard/projects/board/"', html)  # the nav shows the tab
         from .. import access
         self.assertEqual(access.allowed_url_names(officer), {"projects_board", "projects_board_refresh", "use_character", "relogin_character", "go"})  # not the full Corp projects page

@@ -14,7 +14,7 @@
 <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
     <div>
         <h2 class="h4 mb-1">Projects</h2>
-        <div class="shipyard-k small">The corporation's projects at a glance, for the officers who manage them: what runs and how full it is, per ore type so the missing and the full ones show, which project pays out of band against Jita and must be remade, and what the ores the projects buy pay at {{ buy_pct|floatformat:0 }} % of Jita buy. Next to each price: what a unit's minerals are worth, in full and at our {{ minerals_share|floatformat:0 }} %.</div>
+        <div class="shipyard-k small">The corporation's projects at a glance, for the officers who manage them: what runs and how full it is, per ore type so the missing and the full ones show, which project pays out of band against Jita and must be remade, and what the ores the projects buy pay at {{ buy_pct|floatformat:0 }} % of Jita buy. Next to each price: what a unit's minerals are worth, in full and at our {{ minerals_share|floatformat:0 }} %, and the reward as a percentage of that {{ minerals_share|floatformat:0 }} % price.</div>
     </div>
     <div class="shipyard-k small text-end">
         <form method="post" action="{% url 'shipyard:projects_board_refresh' %}" class="d-inline me-2">{% csrf_token %}<button class="btn btn-outline-light btn-sm py-0" title="Read the corporation's projects from EVE now (otherwise once an hour at :25); at most once every two minutes"><i class="fas fa-rotate fa-fw"></i> Read the projects now</button></form>
@@ -67,11 +67,11 @@
     </div>
 </div>
 <div class="table-responsive"><table class="table table-sm align-middle" id="pb-table">
-    <thead><tr><th>Item</th><th style="min-width: 14rem">Filled</th><th class="text-end">Still wanted</th><th class="text-end">Reward / unit</th><th class="text-end" title="The reward per unit as a share of Jita's best buy order; a remake is due below {{ price_band.0|floatformat:0 }} % or above {{ price_band.1|floatformat:0 }} %">vs Jita buy</th><th class="text-end" title="{{ minerals_share|floatformat:0 }} % of what one unit's minerals are worth: our price for ore in a direct sale. Minerals at Jita's lowest sell, our own reprocessing setup, after the structure tax (the Reprocessing tab's figure)">{{ minerals_share|floatformat:0 }} % of minerals</th><th class="text-end" title="What one unit's minerals are worth in full: Jita's lowest sell, our own reprocessing setup, after the structure tax (the Reprocessing tab's figure)">100 % of minerals</th><th>Flags</th></tr></thead>
+    <thead><tr><th>Item</th><th style="min-width: 14rem">Filled</th><th class="text-end">Still wanted</th><th class="text-end">Reward / unit</th><th class="text-end" title="The reward per unit as a share of Jita's best buy order; a remake is due below {{ price_band.0|floatformat:0 }} % or above {{ price_band.1|floatformat:0 }} %">vs Jita buy</th><th class="text-end" title="{{ minerals_share|floatformat:0 }} % of what one unit's minerals are worth: our price for ore in a direct sale. Minerals at Jita's lowest sell, our own reprocessing setup, after the structure tax (the Reprocessing tab's figure)">{{ minerals_share|floatformat:0 }} % of minerals</th><th class="text-end" title="The reward per unit as a percentage of the {{ minerals_share|floatformat:0 }} % of minerals price: 90 % means the project pays 90 where our {{ minerals_share|floatformat:0 }} % price is 100">Reward vs {{ minerals_share|floatformat:0 }} %</th><th class="text-end" title="What one unit's minerals are worth in full: Jita's lowest sell, our own reprocessing setup, after the structure tax (the Reprocessing tab's figure)">100 % of minerals</th><th>Flags</th></tr></thead>
     <tbody>
     {% for s in board.sections %}
         <tr class="pb-group-row" data-kind="{{ s.kind }}" data-family="{{ s.family }}">
-            <td colspan="8"><i class="fas fa-folder-open fa-fw"></i> {{ s.family }} <span class="shipyard-k fw-normal small">· {{ s.kind_label }} · {{ s.rows|length }} running{% if s.nearly %}, <span class="text-warning">{{ s.nearly }} nearly full</span>{% endif %}{% if s.full %}, <span class="text-success">{{ s.full }} full</span>{% endif %}{% if s.price %}, <span class="text-danger">{{ s.price }} to remake</span>{% endif %}{% if s.missing %}, <span class="text-danger">{{ s.missing|length }} missing</span>{% endif %}</span></td>
+            <td colspan="9"><i class="fas fa-folder-open fa-fw"></i> {{ s.family }} <span class="shipyard-k fw-normal small">· {{ s.kind_label }} · {{ s.rows|length }} running{% if s.nearly %}, <span class="text-warning">{{ s.nearly }} nearly full</span>{% endif %}{% if s.full %}, <span class="text-success">{{ s.full }} full</span>{% endif %}{% if s.price %}, <span class="text-danger">{{ s.price }} to remake</span>{% endif %}{% if s.missing %}, <span class="text-danger">{{ s.missing|length }} missing</span>{% endif %}</span></td>
         </tr>
         {% for r in s.rows %}
         <tr class="pb-row{% if r.flag == 'nearly' %} table-warning{% elif r.flag == 'done' %} table-success{% endif %}" data-kind="{{ s.kind }}" data-family="{{ s.family }}" data-flag="{{ r.flag }}" data-price="{{ r.price_flag }}" data-text="{{ r.project.name|lower }} {{ r.item|lower }}">
@@ -86,6 +86,7 @@
             <td class="text-end text-nowrap">{{ r.project.reward_per_contribution|isk_auto }}</td>
             <td class="text-end text-nowrap{% if r.price_flag %} text-danger fw-semibold{% endif %}">{% if r.price_pct is not None %}{{ r.price_pct|floatformat:1 }} %{% else %}<span class="shipyard-k">–</span>{% endif %}</td>
             <td class="text-end text-nowrap"{% if r.minerals_pct is not None %} title="The reward per unit is {{ r.minerals_pct|floatformat:1 }} % of the mineral value"{% endif %}>{% if r.minerals_share %}{{ r.minerals_share|isk_auto }}{% else %}<span class="shipyard-k">–</span>{% endif %}</td>
+            <td class="text-end text-nowrap"{% if r.share_pct is not None %} title="Reward {{ r.project.reward_per_contribution|isk_full }} a unit against {{ r.minerals_share|isk_full }}, our {{ minerals_share|floatformat:0 }} % of the mineral value"{% endif %}>{% if r.share_pct is not None %}{{ r.share_pct|floatformat:1 }} %{% else %}<span class="shipyard-k">–</span>{% endif %}</td>
             <td class="text-end text-nowrap"{% if r.minerals_pct is not None %} title="The reward per unit is {{ r.minerals_pct|floatformat:1 }} % of the mineral value"{% endif %}>{% if r.minerals %}{{ r.minerals|isk_auto }}{% else %}<span class="shipyard-k">–</span>{% endif %}</td>
             <td class="text-nowrap">{% if r.flag == 'nearly' %}<span class="badge text-bg-warning"><i class="fas fa-flag fa-fw"></i> Nearly full</span>{% elif r.flag == 'done' %}<span class="badge text-bg-success" title="Delivered in full; EVE has not closed it yet"><i class="fas fa-flag-checkered fa-fw"></i> Full</span>{% endif %}{% if r.price_flag == 'low' %} <span class="badge text-bg-danger" title="The reward per unit is below {{ price_band.0|floatformat:0 }} % of Jita buy: remake the project at today's price"><i class="fas fa-arrow-down fa-fw"></i> Remake, pays too little</span>{% elif r.price_flag == 'high' %} <span class="badge text-bg-danger" title="The reward per unit is above {{ price_band.1|floatformat:0 }} % of Jita buy: remake the project at today's price"><i class="fas fa-arrow-up fa-fw"></i> Remake, pays too much</span>{% endif %}</td>
         </tr>
@@ -93,12 +94,12 @@
         {% for name in s.missing %}
         <tr class="pb-row pb-missing" data-kind="{{ s.kind }}" data-family="{{ s.family }}" data-flag="missing" data-text="{{ name|lower }} missing">
             <td class="text-nowrap">{{ name }}</td>
-            <td colspan="6">no running project</td>
+            <td colspan="7">no running project</td>
             <td><span class="badge text-bg-danger"><i class="fas fa-circle-exclamation fa-fw"></i> Missing</span></td>
         </tr>
         {% endfor %}
     {% empty %}
-        <tr><td colspan="8" class="shipyard-k">No project is running.</td></tr>
+        <tr><td colspan="9" class="shipyard-k">No project is running.</td></tr>
     {% endfor %}
     </tbody>
 </table></div>
