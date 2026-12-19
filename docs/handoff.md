@@ -4,6 +4,30 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 
 ---
 
+## 2026-12-19 (15:50 UTC) — laptop session → any session
+
+**Runbook / topic:** a server performance check, the server memory watch (new runbook 28), the CEO role for Q-DEC, why the bot removed Braadslee from Discord, four Arnold clips on the soundboard.
+
+**Done.**
+- **Performance check (read-only).** The server runs smoothly and needs no upgrade now: CPU 95 % idle on average over nine days, disk 52 % used, pages answer in 45 to 70 ms, the task queue is empty, no out-of-memory kills, the nightly backup ran. **Memory is the one tight resource**: 3.1 of 3.9 GB in use, 620 to 800 MB available, no swap. Worker restarts are the built-in 500 MB health check, by design. The week's error lines are EVE API timeouts around downtime, Member Audit tripping on EVE's status page on 16 and 18 December, anonymous visitors redirected to login, and Discord refusing to rename the server owner.
+- **Server memory watch is live (runbook 28).** New bot module orlovbot.cogs.serverwatch (owner: "give me a heads up when you see the memory becoming not enough, so I can upgrade the server"): a check every 10 minutes, a DM to the owner when available memory stays under 400 MB for an hour (once a day) or under 200 MB for 20 minutes (once per six hours), fallback in #oarmi-directors; /server shows the figures (Alliance Director). Installed 15:27 UTC, bot restarted 15:29 UTC, the module is listed in the bot's log and the first reading is stored. No change in conf/local.py.
+- **php3ch0 Isu is in the CEO group** (owner's instruction). CEO of Q-DEC (3 members, in the alliance, EVE confirms it); Discord role CEO followed. Recorded in docs/design/membership.md.
+- **Braadslee (read-only finding).** The bot removed him from Discord on 7 December 22:29 UTC, three days before he left OARMI (10 December, to The Golden Marauder Horde). Cause: at the four-hourly ownership check EVE refused the token auth held for his character (Member Audit reported the same at 22:02), auth dropped the character from his account, the account fell to Guest, and Guest is removed from the server by design. Had the token stayed valid he would have become Family Friend on the 10th and stayed. Why EVE refused the token cannot be read any more (the logs of that day are gone). He is back in the Discord since 18 December without roles; his auth account is still Guest with no character. Fourteen accounts dropped to Guest this way since 1 November.
+- **Soundboard.** Four clips from myinstants.com added through the bot on the owner's pick: Get to da choppa (shortened from 6.2 to 5.15 seconds, 12 % faster, to fit Discord's limit), Commando, Arnold take no shit, Arnold ballsy. 8 of 24 slots in use.
+
+**Not done / open.**
+- The fifth clip the owner named, "arnold schwarzenegg", matches several clips on the site; asked which one.
+- Offered, not done: clearing 27 GB of Docker build cache. Needs sudo, so the owner's: 46 pending system updates with a restart required (78 days up), and a swap file.
+
+**Owner by hand.**
+- /radio on (the bot restarted 15:29 UTC).
+- Braadslee: log in at auth.orlovfamily.space with the character, then Services → Discord → activate; he becomes Family Friend.
+- Try /server in Discord.
+
+**Next for any session.** Nothing waiting on a session. Older open items stand: the mapper, the planned fleets rollout, Fractured Skies, PARXU, the pending LpSnapshot index-rename migration.
+
+---
+
 ## 2026-12-13 (16:10 UTC) — laptop session → any session
 
 **Runbook / topic:** Shipyard 0.46.0 and 0.46.1 (runbook 13 C): construction components on the dashboard as type Materials; before it a character update in auth.
@@ -91,22 +115,3 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 **Open.** As in the entries below.
 
 **Next.** Nothing pending on the server.
-
-
----
-
-## 2026-12-07 (12:30 UTC) — desktop session (PC) → any session
-
-**Runbook / topic:** the State of the Alliance, December 2026 (runbook 15 D); earlier this week the Shipyard Projects page 0.41.0 to 0.41.6 (runbook 13), the zKillboard monthly reference (docs/reference/zkill-monthly.md), socom.1 (Logan-Riddick) refreshed into OARMI.
-
-**Done.** The post is public at alliance.orlovfamily.space/2026-12-07-state-of-the-alliance-december-2026.html (built on the PC, copied to ~/aa-docker/alliance-site/; posts.json carries it, so the Finance tab opens a new reporting period from 7 December at its next read). Two parts, The Alliance then the corporation, tiles from ESI (3 corporations, 131 members), zKillboard (41 characters active in PvP, 232 kills for 31 B since 30 October against 61 for 9.6 B before; nine out of ten killmails in EU prime by timestamp) and the Finance books (balance 1.14 B = the Result above the owner's 5 B budget, net income 636 M, buyback paid out 3.73 B; the LP figure 2,018,000 and heartbeats about 50 are the owner's). The in-game extract is site/alliance/drafts/state-of-the-alliance-december-2026-ingame.txt (3,626 characters); the owner sends the mails. Drafts are previewed under the site's /preview/ folder (build.py, token in the gitignored .preview-token); a folder copied with scp needs chmod 755, or nginx answers 403.
-
-**Later on 8 December, runbook 26: the fuel reminder.** New cog orlovbot/cogs/fuelreminder.py (settings block "Fuel reminder" in conf/local.py and the template): every morning at 08:00 EVE the bot lists in #oarmi-directors, with the OARMI Director ping, every structure with less than 14 days of fuel; /fuel for Alliance Directors; first note posted 18:56 UTC for Orlov Family Facilities (Raitaru, Isikano, 9 d 22 h, out 18 December 17:00 EVE). Found on the way: the Structures app has not read EVE since 18 November, the GWON sync character "Gewoon voor structures" lost its token ("No valid character found for sync"); the cause was the app's owner-character record switched off after one failed token refresh (the tokens themselves were valid); re-enabled from the shell and a read queued, live again 19:02 UTC: the Raitaru has 39 days of fuel, not 9, nothing under 14 days; a correction posted in #oarmi-directors (runbook 26 B).
-
-**Runbook 27, the weekly inactive-members report (8 December evening).** New cog orlovbot/cogs/inactive.py (settings block "Inactive members"): every Monday 08:00 EVE in #oarmi-directors, every OARMI character not online for 90 days with the main it belongs to; source EVE member tracking when a director token with esi-corporations.track_members.v1 exists, else Member Audit (37 of 83 characters without data). No such token yet, so this week's post is held (cache key orlovbot:inactive:last_week = 2026-W50) until Catherine Frey's "Every scope" login; then clear the key and restart the bot (runbook 27 B) for the first report.
-
-**Owner by hand.** Press "Every scope" on Catherine Frey's card at shipyards.orlovfamily.space, My settings (gives member tracking for runbook 27 and the titles scope for the Projects Officer check). Send the in-game mails. The Catherine Frey "Every scope" login on the front door (My settings) is still open; after it the Projects Officer title holders can be read.
-
-**Open.** Everything of the 21 November entry (the mapper, the planned fleets rollout, the Fractured Skies check, the older items); the LP buy rate per corporation for the books if the owner confirms (24th Imperial Crusade at 1,000).
-
-**Next.** Whichever session the owner opens: nothing pending on the server.

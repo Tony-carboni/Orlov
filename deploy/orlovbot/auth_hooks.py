@@ -20,4 +20,5 @@ def register_cogs():
         "orlovbot.cogs.fuelreminder",
         "orlovbot.cogs.inactive",
         "orlovbot.cogs.whops",
+        "orlovbot.cogs.serverwatch",
     ]
