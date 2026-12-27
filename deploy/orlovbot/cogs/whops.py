@@ -13,7 +13,8 @@ Who may add and remove: the **group leaders** of the auth group (auth admin -> G
 members of a group under "Group leader groups" count too), holders of an admin role, and auth superusers. The group stays
 internal, so being a leader gives nothing in auth's own pages; this command is the whole of it.
 
-Who can be added: someone who has linked Discord in auth and whose state is one the group allows (Family Member). Every
+Who can be added: someone who has linked Discord in auth and whose state is one the group allows (auth admin -> Groups ->
+WH Operations -> States; Family Member and, since 2026-12-27, Family Friend). Every
 change is written to auth's group audit log and announced in the log channel.
 
 Settings (conf/local.py), all optional:
