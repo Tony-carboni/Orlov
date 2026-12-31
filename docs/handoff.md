@@ -4,6 +4,23 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 
 ---
 
+## 2026-12-31 (14:55 UTC) — laptop session → any session
+
+**Runbook / topic:** Shipyard 0.46.2 (runbook 13 C): Mordunium on the Projects page.
+
+**Done.**
+- **Shipyard 0.46.2 is live** (commit e14d626 pinned; backup aa-db-2026-12-31-1445.sql.gz and requirements.txt.pre-0.46.2 in ~/backups; 199 tests; no migration; up -d and nginx at 14:48 UTC). The Projects page's price list holds **Compressed Mordunium in its four grades** (base, II, III, IV-Grade) under the highsec asteroid ores, with the usual three figures; the running projects have a Mordunium section that shows the four grades as missing until projects run; the grade filter has an IV-Grade button. Kernite, asked with it, was already there.
+- First reading (Jita, 14:42 UTC, ISK a unit, base / II / III / IV): 90 % of Jita buy 14.65 / 16.11 / 14.54 / 17.68; 95 % of the minerals 10.66 / 11.10 / 11.76 / 12.31. **Jita's buy orders are above the mineral value for Mordunium**, so a project at 90 % of Jita buy pays more than the minerals bring; told the owner.
+- Correction during the release: the pin command matched the Doctrines line as well; restored before the build (Doctrines stays 0.4.0 at da661c4). Runbook 13 C carries the warning.
+
+**Open, waiting on the owner (unchanged).** The FW gatecamp fits for the draft doctrine page; which "arnold schwarzenegg" clip; whether the bot should DM a pilot whose auth login expired.
+
+**Owner by hand.** /radio on (the bot restarted 14:48 UTC). Make the Mordunium projects in game.
+
+**Next for any session.** Nothing waiting on a session.
+
+---
+
 ## 2026-12-27 — laptop session → any session
 
 **Runbook / topic:** WH Operations open to Family Friends (docs/design/membership.md); an answer on reading alliance fits.
@@ -81,30 +98,6 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 **Findings.** None.
 
 **Owner by hand.** `/radio on` if the radio was playing (the bot restarted with the release, 12:13 UTC). Still open: look at the Entropic tab (entry below) and the proposals in the entries below.
-
-**Open.** As in the entries below.
-
-**Next.** Nothing pending on the server.
-
-
----
-
-## 2026-12-12 (13:40 UTC) — laptop session → any session
-
-**Runbook / topic:** Shipyard 0.45.0 (runbook 13 C): the Entropic page; before it the same day two read-only answers on drone mutaplasmids.
-
-**Done.**
-- **Shipyard 0.45.0 is live** (commit e71bad7 pinned; backup aa-db-2026-12-12-1330.sql.gz and requirements.txt.pre-0.45.0 in ~/backups; 197 tests; migration 0042_entropic_page, two new tables; up -d, nginx). New tab **Entropic** (/shipyard/entropic/, full access only): per disintegrator size (Light, Heavy, Supratidal, Ultratidal) three tiles side by side, T1, T2 and Veles, each with the cost of one gun broken down, the stage before priced both made and bought with the cheaper one used, a Make it or Buy it verdict against Jita's lowest sell and the profit after tax; under them the decryptor table for the T2 copy (none, the eight decryptors, a bought copy) per finished gun with the cheapest marked. Scoped and enduring variants are left out at the owner's word; the Ultratidal has no Veles. Details in the release note in runbook 13 and in the plugin's README.
-- The data was filled once by hand after the release (215 build rows for 5 facilities, 11 of 11 blueprint copies priced from contracts, all 34 types priced). From here it runs by itself: build figures with the six-hourly build refresh (log step "entropic"), contracts and prices on the hour.
-- First reading for the owner's Raitaru (13:37 UTC): Light and Heavy and Supratidal T1 and T2 are cheaper made than bought; Veles Light is cheaper bought (its copy costs 16.67 M a run), Veles Heavy and Supratidal cheaper made; Ultratidal T1 is cheaper bought (its copy costs 50 M a run), Ultratidal T2 cheaper made from a bought T1. Cheapest T2 copy: no decryptor (Light), Parity (Heavy), Process (Supratidal), Optimized Attainment (Ultratidal); for the three subcapital sizes the decryptors differ by less than 0.1 M a gun.
-
-**Findings.**
-- Entropic blueprints do not trade on the market, only copies on contracts; the page prices one run from the cheapest five runs on offer in Jita, and a copy nobody offers is left out of the total and marked. The capital copies are thinly offered, so their price can jump.
-- EVE Ref reports a job cost of 0 for the Veles jobs (the Triglavian materials carry almost no adjusted price). Not checked in the game; the job window in EVE is the reference.
-- Read-only answers the same day, nothing changed: which attributes the medium drone mutaplasmids roll on a Caldari Navy Vespa, and a simulation at Jita prices (Exigent Durability about 62 M per drone with better shields and at least equal tracking and damage, one in twelve rolls).
-- The local preview of a page cannot be opened in the browser pane for a screenshot (a local file); the check was the rendered text and a fetch of the live page as the owner.
-
-**Owner by hand.** Look at the Entropic tab and say what to change. `/radio on` if the radio was playing (the bot restarted with the release, 13:33 UTC). Still open: yes or no to the proposals in the entry below (the calendar-month leaderboard; Move Members for Family Members; a watchdog for the Structures sync character).
 
 **Open.** As in the entries below.
 
