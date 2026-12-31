@@ -7,7 +7,8 @@ projects need at a glance.
   prices move and a project's price goes stale (owner, 2026-11-25). Ice gets no price check.
 - The ores the corporation buys through its projects, each at SHIPYARD_PROJECTS_BUY_PCT (90 %) of Jita's
   best buy order, nothing else (owner, 2026-11-25: "just 90 % of Jita buy"):
-  the highsec R4 moon ores, the highsec asteroid ores (Veldspar, Scordite, Plagioclase, Omber, Kernite, Pyroxeres) and
+  the highsec R4 moon ores, the highsec asteroid ores (Veldspar, Scordite, Plagioclase, Omber, Kernite, Pyroxeres and,
+  since 0.46.2, Mordunium in its four grades) and
   ice, all in their compressed form, which is what the projects take. Ice is not priced from the
   market: every block counts SHIPYARD_PROJECTS_ICE_ISK (150,000 ISK), the corporation's own rate.
 
@@ -40,6 +41,8 @@ ORE_GROUPS = [
         (62532, "Compressed Omber"), (62533, "Compressed Omber II-Grade"), (62534, "Compressed Omber III-Grade"),
         (62536, "Compressed Kernite"), (62537, "Compressed Kernite II-Grade"), (62538, "Compressed Kernite III-Grade"),  # owner, 2026-11-25
         (62524, "Compressed Pyroxeres"), (62525, "Compressed Pyroxeres II-Grade"), (62526, "Compressed Pyroxeres III-Grade"),  # owner, 2026-11-25
+        # owner, 2026-12-31: "add mordunium ore (all grades) ... so I can make contracts for it"; it has a fourth grade
+        (75275, "Compressed Mordunium"), (75276, "Compressed Mordunium II-Grade"), (75277, "Compressed Mordunium III-Grade"), (75278, "Compressed Mordunium IV-Grade"),
     ]),
     ("Ice", [
         (28444, "Compressed White Glaze"),  # the one ice the corporation buys (owner, 2026-11-25: just White Glaze)
@@ -49,7 +52,7 @@ ORE_GROUPS = [
 # in this order; each family's expected items are the grades the projects usually run
 FAMILIES = [
     ("asteroid", "Veldspar"), ("asteroid", "Scordite"), ("asteroid", "Plagioclase"), ("asteroid", "Omber"),
-    ("asteroid", "Kernite"), ("asteroid", "Pyroxeres"),
+    ("asteroid", "Kernite"), ("asteroid", "Pyroxeres"), ("asteroid", "Mordunium"),
     ("moon", "Bitumens"), ("moon", "Coesite"), ("moon", "Sylvite"), ("moon", "Zeolites"),
     ("ice", "Ice"),
 ]
@@ -61,7 +64,9 @@ ICE_NAMES = {"Blue Ice", "Clear Icicle", "Glacial Mass", "White Glaze", "Glare C
 def expected_items(kind: str, family: str) -> list:
     """The item names a family's projects usually cover, in grade order."""
     if kind == "asteroid":
-        return [f"Compressed {family}", f"Compressed {family} II-Grade", f"Compressed {family} III-Grade"]
+        # the grades the price list holds for the family (three, four for Mordunium); a family not listed there gets the usual three
+        listed = [name for _, items in ORE_GROUPS for _, name in items if classify(name)[:2] == (kind, family)]
+        return listed or [f"Compressed {family}", f"Compressed {family} II-Grade", f"Compressed {family} III-Grade"]
     if kind == "moon":
         return [f"Compressed {family}", f"Compressed Brimful {family}", f"Compressed Glistening {family}"]
     if kind == "ice":
@@ -70,11 +75,11 @@ def expected_items(kind: str, family: str) -> list:
 
 
 def classify(item: str) -> tuple:
-    """(kind, family, grade) of a delivered item by its name: ('asteroid', 'Veldspar', 'II-Grade'), ('moon', 'Zeolites', 'Brimful'),
+    """(kind, family, grade) of a delivered item by its name: ('asteroid', 'Veldspar', 'II-Grade'), ('asteroid', 'Mordunium', 'IV-Grade'), ('moon', 'Zeolites', 'Brimful'),
     ('ice', 'Ice', 'White Glaze'), else ('other', 'Other', '')."""
     name = (item or "").replace("Compressed ", "").strip()
     grade = ""
-    for suffix in (" II-Grade", " III-Grade"):
+    for suffix in (" II-Grade", " III-Grade", " IV-Grade"):
         if name.endswith(suffix):
             grade, name = suffix.strip(), name[: -len(suffix)]
     for prefix in ("Brimful ", "Glistening "):

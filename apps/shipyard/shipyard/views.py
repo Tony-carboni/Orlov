@@ -276,7 +276,7 @@ def projects_board_view(request):
         minerals_share=projectsboard.minerals_share(),
         price_band=projectsboard.price_band(),
         families=projectsboard.FAMILIES,
-        grades=["Base", "II-Grade", "III-Grade", "Brimful", "Glistening"],
+        grades=["Base", "II-Grade", "III-Grade", "IV-Grade", "Brimful", "Glistening"],
         kinds=[(k, v) for k, v in projectsboard.KINDS.items() if k != "other"],
         last_run=RefreshRun.objects.filter(step="projects").order_by("-started_at").first(),
     ))

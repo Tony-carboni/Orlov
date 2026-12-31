@@ -64,7 +64,12 @@ class ProjectsBoardTests(TestCase):
     def test_sections_per_ore_family_with_the_missing_grades(self):
         sections = {s["family"]: s for s in projectsboard.project_rows()["sections"]}
         self.assertEqual([s["family"] for s in projectsboard.project_rows()["sections"]],
-                         ["Veldspar", "Scordite", "Plagioclase", "Omber", "Kernite", "Pyroxeres", "Bitumens", "Coesite", "Sylvite", "Zeolites", "Ice"])
+                         ["Veldspar", "Scordite", "Plagioclase", "Omber", "Kernite", "Pyroxeres", "Mordunium", "Bitumens", "Coesite", "Sylvite", "Zeolites", "Ice"])
+        # 0.46.2: Mordunium has four grades, and with no project yet all four show as missing
+        self.assertEqual(sections["Mordunium"]["missing"], ["Compressed Mordunium", "Compressed Mordunium II-Grade", "Compressed Mordunium III-Grade", "Compressed Mordunium IV-Grade"])
+        self.assertEqual(projectsboard.classify("Compressed Mordunium IV-Grade"), ("asteroid", "Mordunium", "IV-Grade"))
+        self.assertEqual(projectsboard.classify("Compressed Mordunium"), ("asteroid", "Mordunium", ""))
+        self.assertEqual(projectsboard.expected_items("asteroid", "Jaspet"), ["Compressed Jaspet", "Compressed Jaspet II-Grade", "Compressed Jaspet III-Grade"])  # a family off the price list
         self.assertEqual([r["project"].name for r in sections["Veldspar"]["rows"]], ["Veldspar"])
         self.assertEqual(sections["Veldspar"]["missing"], ["Compressed Veldspar II-Grade", "Compressed Veldspar III-Grade"])
         self.assertEqual((sections["Veldspar"]["nearly"], sections["Veldspar"]["kind_label"]), (1, "Asteroid ore"))
@@ -99,7 +104,10 @@ class ProjectsBoardTests(TestCase):
         self.assertNotIn(28444, projectsboard.price_type_ids())  # the ice is never priced from the market
         self.assertIn(62467, projectsboard.price_type_ids())
         self.assertIn(62536, projectsboard.price_type_ids())  # Kernite is priced too (owner, 2026-11-25)
-        self.assertEqual([r["name"] for r in prices["groups"][1]["rows"]][-6:], ["Compressed Kernite", "Compressed Kernite II-Grade", "Compressed Kernite III-Grade", "Compressed Pyroxeres", "Compressed Pyroxeres II-Grade", "Compressed Pyroxeres III-Grade"])
+        self.assertEqual([r["name"] for r in prices["groups"][1]["rows"]][-10:-4], ["Compressed Kernite", "Compressed Kernite II-Grade", "Compressed Kernite III-Grade", "Compressed Pyroxeres", "Compressed Pyroxeres II-Grade", "Compressed Pyroxeres III-Grade"])
+        # 0.46.2 (owner, 2026-12-31): Mordunium in its four grades, priced from the market like the others
+        self.assertEqual([(r["name"], r["grade"]) for r in prices["groups"][1]["rows"]][-4:], [("Compressed Mordunium", "Base"), ("Compressed Mordunium II-Grade", "II-Grade"), ("Compressed Mordunium III-Grade", "III-Grade"), ("Compressed Mordunium IV-Grade", "IV-Grade")])
+        self.assertTrue({75275, 75276, 75277, 75278} <= projectsboard.price_type_ids())
 
     def test_the_mineral_value_of_a_unit_in_full_and_at_95_pct(self):
         """0.44.0: next to the reward and the Jita price, what a unit's minerals are worth (the Reprocessing tab's figure)."""

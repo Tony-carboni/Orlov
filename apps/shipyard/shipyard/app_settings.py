@@ -172,6 +172,7 @@ SHIPYARD_BOOKS_ITEM_ALIASES = getattr(settings, "SHIPYARD_BOOKS_ITEM_ALIASES", {
     "plag": "Compressed Plagioclase", "plag2": "Compressed Plagioclase II-Grade", "plag3": "Compressed Plagioclase III-Grade",
     "omb": "Compressed Omber", "omb2": "Compressed Omber II-Grade", "omb3": "Compressed Omber III-Grade",
     "kern": "Compressed Kernite", "kern2": "Compressed Kernite II-Grade", "kern3": "Compressed Kernite III-Grade",
+    "mord": "Compressed Mordunium", "mord2": "Compressed Mordunium II-Grade", "mord3": "Compressed Mordunium III-Grade", "mord4": "Compressed Mordunium IV-Grade",
     "jas": "Compressed Jaspet", "jas2": "Compressed Jaspet II-Grade", "jas3": "Compressed Jaspet III-Grade",
     "hem": "Compressed Hemorphite", "hem2": "Compressed Hemorphite II-Grade", "hem3": "Compressed Hemorphite III-Grade",
     "hed": "Compressed Hedbergite", "hed2": "Compressed Hedbergite II-Grade", "hed3": "Compressed Hedbergite III-Grade",
