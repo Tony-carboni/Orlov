@@ -6,18 +6,20 @@
 **Goal:** one post in `#zkillboard-leaderboards` that the bot keeps up to date every hour, with the alliance's PVP of the last 30 days: who leads, the totals and the highlights.
 
 What the post shows:
-- **Top pilots**, six lists of three: most solo kills, most kills involved, most final blows, top damage dealer, pod collector (capsules killed) and flawless (most kills without a single loss).
+- **Top pilots**, four lists of three: most solo kills, most kills involved, pod collector (capsules killed) and flawless (most kills without a single loss).
+- **Top killmails:** the three most expensive kills (ship, value, link to zKillboard) and the three most expensive losses (ship, value, pilot). Owner, 1 January: these replace the lists of final blows and damage dealt.
 - **Alliance totals:** kills, losses, ISK destroyed, ISK lost, efficiency and the number of players on a kill.
-- **Highlights:** the most expensive kill, the most expensive loss, the best hitchhike and the biggest gang, each with a link to the killmail.
+- **Highlights:** the best hitchhike and the biggest gang, each with a link to the killmail.
 - **Habits:** the hunting ground (system), the favourite victim (alliance), the most flown ship and the busiest day.
 
 The rules behind the figures:
 - **Per player.** A character registered in Alliance Auth counts for its main, as on the buyback leaderboard. An unregistered character stands on its own name; registering it in auth folds it into the main at the next refresh.
 - **PVP only.** A loss to NPCs is left out everywhere.
 - **Kills involved is zKillboard's count:** every killmail with one of ours on it, however small the part, so a pilot can compare it with their own zKillboard page.
-- **The most expensive kill is our own work:** it only counts kills where our pilots did at least half the damage. A bigger kill of somebody else's fleet, which one of ours got on with under a tenth of the damage, is the "best hitchhike". The ISK destroyed total is zKillboard's and includes those.
-- **No list names pilots for losing** (owner, 1 January: the "wall of shame" was removed from the mockup). The most expensive loss does name its pilot.
-- **Layout** (owner, 1 January): section titles, aligned tables with ranks 1. 2. 3., no emojis, as on the other boards.
+- **The most expensive kills are our own work:** the list only counts kills where our pilots did at least half the damage. A bigger kill of somebody else's fleet, which one of ours got on with under a tenth of the damage, is the "best hitchhike". The ISK destroyed total is zKillboard's and includes those.
+- **No list ranks pilots by their losses** (owner, 1 January: the "wall of shame" was removed from the mockup). The three most expensive losses do name their pilot, on the owner's request.
+- **Layout** (owner, 1 January): section titles, aligned tables with ranks 1. 2. 3., no emojis and no introduction line, as on the other boards.
+- **Links sit in list lines.** Seen on 1 January: Discord draws a link in a numbered or bulleted line of this post as a link, and the same link in an ordinary paragraph of it as raw text. So every line with a link is a list line; keep it that way when changing the layout.
 
 Where the data comes from: zKillboard's list of the alliance's killmails per calendar month and, once per killmail, the killmail itself from EVE's public API. What the board needs of each killmail is kept in the Django cache (redis), so an hourly round only reads the new ones (a few seconds); the first round after the cache was lost reads a few hundred (under a minute).
 

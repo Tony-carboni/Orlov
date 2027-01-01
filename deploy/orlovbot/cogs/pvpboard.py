@@ -5,20 +5,25 @@ without the two boards that named pilots for losing). docs/runbooks/29-pvp-leade
 What it shows, over the last ORLOVBOT_PVPBOARD_DAYS days (30), for the alliances and corporations the kill feed
 follows (ORLOVBOT_KILLFEED_ALLIANCE_IDS, ORLOVBOT_KILLFEED_CORPORATION_IDS):
 
-- Six top lists of ORLOVBOT_PVPBOARD_TOP (3) players: most solo kills, most kills involved, most final blows,
-  top damage dealer, pod collector (capsules killed) and flawless (most kills without a single PVP loss).
+- Four top lists of ORLOVBOT_PVPBOARD_TOP (3) players: most solo kills, most kills involved, pod collector
+  (capsules killed) and flawless (most kills without a single PVP loss).
   Per player: a character registered in Alliance Auth counts for its main, as on the buyback leaderboard; an
   unregistered character stands on its own name.
+- The killmails: the three most expensive kills (ship, value, link to zKillboard) and the three most expensive
+  losses (ship, value, pilot). Owner, 2027-01-01: these replace the lists of final blows and damage dealt.
 - The totals: kills, losses, ISK destroyed and lost, efficiency, players on a killmail.
-- Highlights: the most expensive kill and loss, the best hitchhike, the biggest gang, the hunting ground, the
-  favourite victim, the most flown ship and the busiest day.
+- Highlights: the best hitchhike and the biggest gang.
+- Habits: the hunting ground, the favourite victim, the most flown ship and the busiest day.
 
 Rules the owner saw in the mockup:
 - PVP only: a loss to NPCs (zKillboard's npc flag) is left out everywhere.
 - "Kills involved" is zKillboard's count: every killmail with one of ours on it, however small the part.
-- The most expensive kill only counts kills where our pilots did at least OWN_SHARE (half) of the damage; a big kill
+- The most expensive kills only count kills where our pilots did at least OWN_SHARE (half) of the damage; a big kill
   of somebody else's fleet that one of ours got on with under HITCHHIKE_SHARE (a tenth) of the damage is the
   "best hitchhike" instead. The ISK destroyed total is zKillboard's and includes those.
+
+Layout (owner, 2027-01-01): section titles and spacing as on the other boards, ranks as 1. 2. 3., no emojis, no
+introduction line ("it is obvious this comes from zkill").
 
 Where the data comes from: zKillboard's list of the alliance's killmails per calendar month (id, hash, value, npc
 and solo flags; cached by Cloudflare for an hour) and, once per killmail, the killmail itself from EVE's public API.
@@ -200,7 +205,7 @@ def figures(store: dict, now: dt.datetime, days: int, mains: dict | None = None,
     def name(entity_id, fallback="unknown") -> str:
         return names.get(entity_id) or fallback
 
-    solo, involved, final, damage, pods = Counter(), Counter(), Counter(), Counter(), Counter()
+    solo, involved, pods = Counter(), Counter(), Counter()
     systems, victims, flown, per_day = Counter(), Counter(), Counter(), Counter()
     for r in kills.values():
         people = {person(a["c"]) for a in r["ours"]}
@@ -208,10 +213,6 @@ def figures(store: dict, now: dt.datetime, days: int, mains: dict | None = None,
             involved[p] += 1
             if r["vic"]["ship"] in CAPSULES:
                 pods[p] += 1
-        for a in r["ours"]:
-            damage[person(a["c"])] += a["d"]
-            if a["fb"]:
-                final[person(a["c"])] += 1
         if r["solo"] and r["players"] == 1:
             solo[person(r["ours"][0]["c"])] += 1
         systems[r["sys"]] += 1
@@ -233,21 +234,22 @@ def figures(store: dict, now: dt.datetime, days: int, mains: dict | None = None,
 
     own = {k: r for k, r in kills.items() if share(r) >= OWN_SHARE}
     rides = {k: r for k, r in kills.items() if share(r) < HITCHHIKE_SHARE and r["players"] > len(r["ours"])}
-    best = max(own.items(), key=lambda kr: kr[1]["v"], default=None)
+    by_value = lambda items: sorted(items, key=lambda kr: -kr[1]["v"])  # noqa: E731
+    best = by_value(own.items())
     ride = max(rides.items(), key=lambda kr: kr[1]["v"], default=None)
-    worst = max(losses.items(), key=lambda kr: kr[1]["v"], default=None)
+    worst = by_value(losses.items())
     gang = max(kills.items(), key=lambda kr: (len(kr[1]["ours"]), kr[1]["v"]), default=None)
     destroyed, lost = sum(r["v"] for r in kills.values()), sum(r["v"] for r in losses.values())
     top1 = lambda counter: counter.most_common(1)[0] if counter else None  # noqa: E731
     return {
         "since": since, "until": now,
-        "boards": {"solo": solo.most_common(), "involved": involved.most_common(), "final": final.most_common(),
-                   "damage": damage.most_common(), "pods": pods.most_common(), "flawless": flawless.most_common()},
+        "boards": {"solo": solo.most_common(), "involved": involved.most_common(),
+                   "pods": pods.most_common(), "flawless": flawless.most_common()},
         "totals": {"kills": len(kills), "losses": len(losses), "destroyed": destroyed, "lost": lost,
                    "efficiency": 100.0 * destroyed / (destroyed + lost) if destroyed + lost else None, "players": len(involved)},
-        "best_kill": kill_line(*best) if best else None,
-        "worst_loss": kill_line(*worst) if worst else None,
-        "hitchhike": kill_line(*ride) if ride and (not best or ride[1]["v"] > best[1]["v"]) else None,
+        "top_kills": [kill_line(*kr) for kr in best[:10]],
+        "top_losses": [kill_line(*kr) for kr in worst[:10]],
+        "hitchhike": kill_line(*ride) if ride and (not best or ride[1]["v"] > best[0][1]["v"]) else None,
         "gang": kill_line(*gang) if gang and len(gang[1]["ours"]) >= 2 else None,
         "system": (name(top1(systems)[0], "unknown space"), top1(systems)[1]) if systems else None,
         "victim": (name(top1(victims)[0]), top1(victims)[1]) if victims else None,
@@ -270,10 +272,6 @@ def _count(value) -> str:
     return f"{value:,}"
 
 
-def _damage(value) -> str:
-    return f"{value / 1e6:,.2f} M" if value >= 1e6 else f"{value / 1e3:,.0f} k"
-
-
 # Coloured text exists in Discord only inside an "ansi" code block; the other boards use the same palette.
 GREEN, RED, YELLOW, RESET = "\u001b[1;32m", "\u001b[1;31m", "\u001b[1;33m", "\u001b[0m"
 NL = "\n"
@@ -291,10 +289,6 @@ def _table(rows: list, top: int, fmt=_count) -> str:
     return "```ansi" + NL + NL.join(lines) + NL + "```"
 
 
-def _link(line: dict) -> str:
-    return f"[{line['ship']}, {_isk(line['value'])}]({ZKB}/kill/{line['id']}/)"
-
-
 def _people(names: list) -> str:
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1] if len(names) <= 3 else f"{names[0]}, {names[1]} and {len(names) - 2} more"
 
@@ -308,43 +302,44 @@ def _pairs(rows: list) -> str:
 
 def build_embed(data: dict, top: int) -> Embed:
     """The board in the house style of the other boards (owner, 2027-01-01: "use spacing, section titles", "excessive use of
-    emojis", ranks as 1. 2. 3.): everything in the description, '## ' section titles, '### ' titles over ansi tables, a blank
-    line between the highlights, no emojis."""
-    alliances, _ = _ours()
+    emojis", ranks as 1. 2. 3., no introduction): everything in the description, '## ' section titles, '### ' titles over
+    ansi tables. The kills are plain numbered lines, because a link does not work inside a code block; the losses follow them."""
     embed = Embed(title=TITLE, colour=Color.red())
-    where = f"[zKillboard]({ZKB}/alliance/{sorted(alliances)[0]}/)" if alliances else "zKillboard"
-    parts = [f"Our kills and losses on {where}, {data['since']:%d %b} to {data['until']:%d %b}.",
-             "*(Alts registered in auth count for their main.)*"]
     t = data["totals"]
     if not t["kills"] and not t["losses"]:
-        embed.description = NL.join(parts + ["", "No kills or losses in this period yet."])
+        embed.description = "No kills or losses in this period yet."
         return embed
     b = data["boards"]
-    parts += ["", "## Top pilots"]
-    for title, rows, fmt in (("Most solo kills", b["solo"], _count), ("Most kills involved", b["involved"], _count),
-                             ("Most final blows", b["final"], _count), ("Top damage dealer", b["damage"], _damage),
-                             ("Pod collector", b["pods"], _count), ("Flawless: kills, no losses", b["flawless"], _count)):
-        parts += [f"### {title}", _table(rows, top, fmt)]
+    parts = ["## Top pilots"]
+    for title, rows in (("Most solo kills", b["solo"]), ("Most kills involved", b["involved"]),
+                        ("Pod collector", b["pods"]), ("Flawless: kills, no losses", b["flawless"])):
+        parts += [f"### {title}", _table(rows, top)]
+    if data["top_kills"] or data["top_losses"]:
+        parts.append("## Top killmails")
+    if data["top_kills"]:
+        parts += ["### Most expensive kills"]
+        parts += [f"{i}. **{k['ship']}** - {_isk(k['value'])} - [zKillboard]({ZKB}/kill/{k['id']}/)" for i, k in enumerate(data["top_kills"][:top], 1)]
+    if data["top_losses"]:
+        parts += ["### Most expensive losses"]
+        parts += [f"{i}. **{k['ship']}** - {_isk(k['value'])} - {k['victim'] or 'unknown pilot'}" for i, k in enumerate(data["top_losses"][:top], 1)]
     efficiency = f"{t['efficiency']:.0f} %" if t["efficiency"] is not None else "n/a"
     parts += ["## Alliance totals", _pairs([
         ("Kills", f"{t['kills']:,}", GREEN, ""), ("Losses", f"{t['losses']:,}", RED, ""),
         ("ISK destroyed", _isk(t["destroyed"]), GREEN, ""), ("ISK lost", _isk(t["lost"]), RED, ""),
         ("Efficiency", efficiency, YELLOW, ""), ("Players on a kill", f"{t['players']:,}", YELLOW, "")])]
+    # List items, not paragraphs: seen on 2027-01-01, Discord draws a masked link in a list item of this description as a link
+    # and the same link in a paragraph of it as raw text.
     highlights = []
-    if data["best_kill"]:
-        k = data["best_kill"]
-        highlights.append(f"**Most expensive kill:** {_link(k)}{NL}{_people(k['people'])} · {k['system']} · {k['when']:%d %b}")
-    if data["worst_loss"]:
-        k = data["worst_loss"]
-        highlights.append(f"**Most expensive loss:** {_link(k)}{NL}{(k['victim'] + ' · ') if k['victim'] else ''}{k['system']} · {k['when']:%d %b}")
     if data["hitchhike"]:
         k = data["hitchhike"]
-        highlights.append(f"**Best hitchhike:** {_link(k)}{NL}{_people(k['people'])} · {k['ours']} of {k['players']} pilots on the kill")
+        highlights.append(f"- **Best hitchhike:** {k['ship']} - {_isk(k['value'])} - {_people(k['people'])}, "
+                          f"{k['ours']} of {k['players']} pilots - [zKillboard]({ZKB}/kill/{k['id']}/)")
     if data["gang"]:
         k = data["gang"]
-        highlights.append(f"**Biggest gang:** {k['ours']} of ours on one {_link(k)}{NL}{k['system']} · {k['when']:%d %b}")
+        highlights.append(f"- **Biggest gang:** {k['ours']} of ours on one {k['ship']} - {k['system']}, {k['when']:%d %b} - "
+                          f"[zKillboard]({ZKB}/kill/{k['id']}/)")
     if highlights:
-        parts += ["## Highlights", (NL + NL).join(highlights)]
+        parts += ["## Highlights"] + highlights
     habits = []
     if data["system"]:
         habits.append(("Hunting ground", data["system"][0], YELLOW, f"{data['system'][1]:,} kills"))

@@ -4,16 +4,17 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 
 ---
 
-## 2027-01-01 (07:30 UTC) — laptop session → any session
+## 2027-01-01 (07:55 UTC) — laptop session → any session
 
 **Runbook / topic:** the PVP leaderboards in #zkillboard-leaderboards (new runbook 29).
 
 **Done.**
 - **New channel #zkillboard-leaderboards** in Info-panels, below #buyback-leaderboards, with the category's rights (Family Member and Family Friend read, only the bot writes). Made with deploy/discord-admin/zkillboard_leaderboards_channel.py.
-- **New bot module pvpboard** (deploy/orlovbot/cogs/pvpboard.py, registered in auth_hooks.py, three ORLOVBOT_PVPBOARD_ settings at the end of conf/local.py; old files in ~/backups as orlovbot-auth_hooks.py.pre-pvpboard and local.py.pre-pvpboard). One post, refreshed every hour at a quarter to: six top-three lists (solo kills, kills involved, final blows, damage, pods, flawless), the alliance totals, four highlights with killmail links, four habits. Rolling 30 days, alliance-wide, alts under their auth main, losses to NPCs left out.
-- Owner's decisions: alliance-wide, alts count for the main, no lists that name pilots for losing ("remove the wall of shame"), and after the first post the layout: section titles and spacing as on the other boards, ranks as 1. 2. 3., no emojis.
+- **New bot module pvpboard** (deploy/orlovbot/cogs/pvpboard.py, registered in auth_hooks.py, three ORLOVBOT_PVPBOARD_ settings at the end of conf/local.py; old files in ~/backups as orlovbot-auth_hooks.py.pre-pvpboard and local.py.pre-pvpboard). One post, refreshed every hour at a quarter to: four top-three lists (solo kills, kills involved, pods, flawless), the three most expensive kills (with zKillboard links) and losses (with the pilot), the alliance totals, two highlights (best hitchhike, biggest gang), four habits. Rolling 30 days, alliance-wide, alts under their auth main, losses to NPCs left out.
+- Owner's decisions: alliance-wide, alts count for the main, no lists that name pilots for losing ("remove the wall of shame"), and after the first post the layout: section titles and spacing as on the other boards, ranks as 1. 2. 3., no emojis, no introduction line, and the lists of final blows and damage replaced by the most expensive kills and losses.
 - Finding from December's killmails: on more than half of our kills our pilots did under half the damage (riding along on other groups' fleets). So "most expensive kill" counts only kills where we did at least half the damage, and the biggest ride-along is shown as "best hitchhike". "Kills involved" stays zKillboard's count.
-- The bot restarted twice (07:10 and 07:13 UTC).
+- Layout lesson: in this post Discord draws a masked link in a list line as a link but in an ordinary paragraph as raw text, so every line with a link is a list line (noted in runbook 29). Checked by looking at the post in the owner's Discord window.
+- The bot restarted three times (07:10, 07:13 and about 07:50 UTC).
 
 **Open, waiting on the owner (unchanged).** The FW gatecamp fits for the draft doctrine page; which "arnold schwarzenegg" clip; whether the bot should DM a pilot whose auth login expired.
 
