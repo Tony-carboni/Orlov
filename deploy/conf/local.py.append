@@ -401,3 +401,9 @@ ORLOVBOT_KNOWN_ALTS = {
     "MinerTavaga": "Tavaga", "Josh HavensAlt": "Josh Havenguard", "Frankie0": "Francis01", "Petrosyan": "Hamu",
     "Abyussy Doodoospace": "Nick Mineypoo", "Lillianth Stellarum": "Logan Grishnar", "Master Hacer": "Master Selin",
 }
+
+# PVP leaderboards in #zkillboard-leaderboards (runbook 29): one board, refreshed every hour at :45, for the alliances and
+# corporations of the kill feed (ORLOVBOT_KILLFEED_ALLIANCE_IDS / _CORPORATION_IDS).
+ORLOVBOT_PVPBOARD_CHANNEL = "zkillboard-leaderboards"   # channel name; "" switches the board off
+ORLOVBOT_PVPBOARD_DAYS = 30                             # the window
+ORLOVBOT_PVPBOARD_TOP = 3                               # players per top list

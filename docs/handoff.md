@@ -4,6 +4,25 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 
 ---
 
+## 2027-01-01 (07:30 UTC) — laptop session → any session
+
+**Runbook / topic:** the PVP leaderboards in #zkillboard-leaderboards (new runbook 29).
+
+**Done.**
+- **New channel #zkillboard-leaderboards** in Info-panels, below #buyback-leaderboards, with the category's rights (Family Member and Family Friend read, only the bot writes). Made with deploy/discord-admin/zkillboard_leaderboards_channel.py.
+- **New bot module pvpboard** (deploy/orlovbot/cogs/pvpboard.py, registered in auth_hooks.py, three ORLOVBOT_PVPBOARD_ settings at the end of conf/local.py; old files in ~/backups as orlovbot-auth_hooks.py.pre-pvpboard and local.py.pre-pvpboard). One post, refreshed every hour at a quarter to: six top-three lists (solo kills, kills involved, final blows, damage, pods, flawless), the alliance totals, four highlights with killmail links, four habits. Rolling 30 days, alliance-wide, alts under their auth main, losses to NPCs left out.
+- Owner's decisions: alliance-wide, alts count for the main, no lists that name pilots for losing ("remove the wall of shame"), and after the first post the layout: section titles and spacing as on the other boards, ranks as 1. 2. 3., no emojis.
+- Finding from December's killmails: on more than half of our kills our pilots did under half the damage (riding along on other groups' fleets). So "most expensive kill" counts only kills where we did at least half the damage, and the biggest ride-along is shown as "best hitchhike". "Kills involved" stays zKillboard's count.
+- The bot restarted twice (07:10 and 07:13 UTC).
+
+**Open, waiting on the owner (unchanged).** The FW gatecamp fits for the draft doctrine page; which "arnold schwarzenegg" clip; whether the bot should DM a pilot whose auth login expired.
+
+**Owner by hand.** /radio on (the bot restarted). Php Onzo and Yarvas Kouvo are on kills but not registered in auth; once their owners add them there, they count for their main on the board.
+
+**Next for any session.** Nothing waiting on a session.
+
+---
+
 ## 2026-12-31 (14:55 UTC) — laptop session → any session
 
 **Runbook / topic:** Shipyard 0.46.2 (runbook 13 C): Mordunium on the Projects page.
@@ -79,25 +98,6 @@ Shared notebook between the **cloud session** and the **local session** (rule in
 - The two items are added by a list in the code (constants.MATERIAL_TYPE_IDS) plus the loader command with --materials-only; another component is a line there and a release.
 
 **Owner by hand.** `/radio on` if the radio was playing (the bot restarted with the releases, last at 16:06 UTC). Still open: look at the Entropic tab and the proposals in the entries below.
-
-**Open.** As in the entries below.
-
-**Next.** Nothing pending on the server.
-
-
----
-
-## 2026-12-13 (12:15 UTC) — laptop session → any session
-
-**Runbook / topic:** Shipyard 0.45.1 (runbook 13 C): the reward against the 95 % price on the Projects page.
-
-**Done.**
-- **Shipyard 0.45.1 is live** (commit 897dfbe pinned; backup aa-db-2026-12-13-1211.sql.gz and requirements.txt.pre-0.45.1 in ~/backups; 197 tests; no migration, no static files; up -d, nginx). The running projects on the Projects page carry a column **Reward vs 95 %** right after "95 % of minerals": the reward per unit as a percentage of that price (owner: "if the 95% price is 100, and the contract is paying 90, list it as 90%"). Release note in runbook 13, a paragraph in the plugin's README.
-- Live check as the owner (12:14 UTC): 25 of 26 running projects have a figure, from 74.5 % (Compressed Omber II-Grade) to 103.2 % (Compressed Scordite III-Grade); the one without is no ore.
-
-**Findings.** None.
-
-**Owner by hand.** `/radio on` if the radio was playing (the bot restarted with the release, 12:13 UTC). Still open: look at the Entropic tab (entry below) and the proposals in the entries below.
 
 **Open.** As in the entries below.
 

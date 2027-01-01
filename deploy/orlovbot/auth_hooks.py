@@ -21,4 +21,5 @@ def register_cogs():
         "orlovbot.cogs.inactive",
         "orlovbot.cogs.whops",
         "orlovbot.cogs.serverwatch",
+        "orlovbot.cogs.pvpboard",
     ]
